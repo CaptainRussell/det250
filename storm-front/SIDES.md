@@ -1,6 +1,6 @@
 # Storm Front: how the USA and China differ
 
-A near mirror match: both sides share the core rules, seats, buildings, planning and economy. What differs is listed here, taken from `data.js`, `engine.js`, `COMBAT.md` and `BALANCE.md` (27 Dec 2026). Change this file when one of those changes.
+A near mirror match: both sides share the core rules, seats, buildings, planning and economy. What differs is listed here, taken from `data.js`, `engine.js`, `COMBAT.md` and `BALANCE.md` (checked 1 Jan 2027). Change this file when one of those changes.
 
 ## The same on both sides
 
@@ -11,7 +11,7 @@ A near mirror match: both sides share the core rules, seats, buildings, planning
 - The same buildings, each put up by an engineer team on its own tile with 2 hit points, and each making up to 2 units a day (Base building in COMBAT.md). The same decoys and SAM postures (Enhanced Sensors, Rapid Deployment), 4 missiles a SAM, reloads (2 a day, 1 more per Weapons Storage Area) and SAM airlift. SAMs and engineer teams move 2 tiles a day over land.
 - The same five COAs and the same five main efforts.
 - Airlifters have 2 cargo spaces: an infantry unit or an engineer team takes 1, a SAM battery 2.
-- Tanker (KC-46A / YY-20A), airlift (C-17 / Y-20), ISR drone (RQ-4 / WZ-7), and satellite (KH-11 / Yaogan) have the same numbers. The SAM batteries (Patriot / HQ-9) start with the same numbers too.
+- Tanker (KC-46A / YY-20A), airlift (C-17 / Y-20), ISR drone (RQ-4 / WZ-7), radar plane (E-3G / KJ-500: cost 4, sees 4 tiles, stealth aircraft too, carries Track and Target) and satellite (KH-11 / Yaogan) have the same numbers. The SAM batteries (Patriot / HQ-9) start with the same numbers too.
 - The same deeper combat options (21 Dec 2026): SAMs also shoot at aircraft flying through their reach, fighters on Sweep or Hunt, the SEAD loadout on the multirole jet (F-35A / J-35A), Track and Target (a radar plane follows one enemy unit a day, up to 8 tiles away; two with the USA's Air battle managers), and tankers that refuel within 3 tiles.
 - Kill points are a quarter of the unit's listed cost before Mass production, rounded up, so a kill is worth the same whoever bought the unit. Islands decide most matches: 2 VP a day each and 8 each at the end.
 
@@ -22,7 +22,6 @@ A near mirror match: both sides share the core rules, seats, buildings, planning
 | Air superiority | F-22: cost 7, move 4, very low observable (stealth 2), starts at 85% in air combat at 1 tile, enemy shots at it hit 30% less often | J-20: cost 6, move 5, stealthy (stealth 1), starts at 70% in air combat at 2 tiles, enemy shots at it hit 15% less often, strikes at 40% (the F-22 at 25%) |
 | Stealth multirole | F-35A: cost 6, sees 2, sees stealth 2, starts at 70% in air combat | J-35A: cost 5, sees 1, sees stealth 1, starts at 55% in air combat |
 | Bomber | B-2: cost 9, 2 hit points, move 4, stealthy, fuel range 8, strikes at 70%, 2 stealthy JASSM-ER salvos at 4 tiles | H-6K: cost 5, 2 hit points, move 4, not stealthy, fuel range 6, strikes at 40%, 1 CJ-20 salvo at 5 tiles (SAMs shoot normally) |
-| Early warning | E-3G: cost 4, sees 4 tiles, stealth too, carries Track and Target | KJ-500: the same |
 
 In short: US jets are the better dogfighters and the stealthier ones; the J-20 flies farther in a day and shoots from farther, and Chinese jets cost less.
 
@@ -38,7 +37,7 @@ There are no starting traits (Captain Russell, 25 Dec 2026). What used to be a t
 | Branches | Air Dominance, Global Reach, Information Advantage | Rocket Force, Integrated Air Defense, Mass |
 | Top talents | First look, first shot; Strategic airlift; Satellite constellation | Rapid relaunch; Layered defense; Mass production |
 
-Only China has a unit of its own, the **DF-26 battery** (cost 6, A4/A7; the DF-26 talent opens it at the Air Defense Site, and a Weapons Storage Area has to stand too): it moves 1 tile a day over land and fires at any tile within 8 every other day, 2 damage, intercepted like a salvo. The CCA wingman, the ACE strip, Decentralized execution and Rapid fielding left the game the same day.
+Only China has units of its own: the fishing boat its perk brings (below) and the **DF-26 battery** (cost 6, A4/A7; the DF-26 talent opens it at the Air Defense Site, and a Weapons Storage Area has to stand too): it moves 1 tile a day over land and fires at any tile within 8 every other day, 2 damage, intercepted like a salvo. The CCA wingman, the ACE strip, Decentralized execution and Rapid fielding left the game the same day.
 
 ## COAs and perks
 
@@ -60,6 +59,5 @@ Each side's decoys imitate its own types: USA Patriot, F-22, F-35A, B-2; China H
 
 ## Balance so far (computer-run matches)
 
-- With base building (27 Dec 2026): 324 matches, USA 48%, China 50%, draws 1%. The table is at the top of `BALANCE.md`.
-- The rules changed a lot on 22 Dec 2026 (one starting base, Outposts, COA abilities, cheaper buildings), so older results no longer apply. The first check on the new rules (180 Classic matches, 22 Dec 2026): USA 62%, China 36%, draws 3%; 180 random maps: USA 52%, China 45%, draws 3%. Earlier reports are in `BALANCE.md`.
-- Earlier runs swung both ways (USA 51% / China 46% in Wave 6; China 84% before the J-20 and CJ-20 range tuning). No numbers are changed on bot results alone: the cadet playtest decides.
+- On the rules as they stand (2 Jan 2027, 648 matches a map, 12 days): Classic USA 50%, China 49%; random maps USA 48%, China 51%; the rest are draws. 10 and 15 day matches are even too. An 8 day match on Classic leans to China (39 / 56), because the J-20 reaches Port Selang before the F-22 does; random maps are even at 8 days. The full review is at the top of `BALANCE.md`.
+- No numbers are changed on computer results alone: the cadet playtest decides. Results from before 27 Dec 2026 (base building) are for an older game.

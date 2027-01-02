@@ -136,8 +136,8 @@ h2.t small{display:block;font-size:24px;color:#b2b3b8;font-weight:600;letter-spa
 .slide.rs.big{padding:12px 44px 0}
 .big .kick,.big .rleft{display:none}
 .big .rgrid{display:block;margin:0}
-.big .clip{width:1376px;margin:0 auto}
-.big .clip video{width:1376px;height:774px}
+.big .clip{width:1312px;margin:0 auto}
+.big .clip video{width:1312px;height:738px}
 .big .cbar{margin-top:8px;margin-right:0}
 .big .ccap{display:block;margin-top:6px;font-size:25px;font-weight:800;color:#fff}
 .big .ccap b{display:inline-grid;place-items:center;width:32px;height:32px;margin-right:12px;border-radius:50%;background:#f1be48;color:#16161a;font-size:18px}
@@ -145,8 +145,8 @@ h2.t small{display:block;font-size:24px;color:#b2b3b8;font-weight:600;letter-spa
 /* one clip under a title, nothing beside it (the random maps) */
 .slide.wide{padding:28px 44px 0}
 .wide h2.t{margin-top:4px;font-size:46px}
-.wide .clip{width:1240px;margin:12px auto 0}
-.wide .clip video{width:1240px;height:697.5px}
+.wide .clip{width:1176px;margin:12px auto 0}
+.wide .clip video{width:1176px;height:661.5px}
 .wide .cbig,.wide .ccap{display:none}
 
 /* dual hatted: a team of 4 */

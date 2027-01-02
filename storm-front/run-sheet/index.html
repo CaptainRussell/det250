@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Storm Front run sheet · Storm HQ</title>
+<link rel="icon" type="image/png" href="../../shared/det250-patch-icon.png">
+<meta name="description" content="Storm Front: a turn-based air campaign wargame for TO 4.3, played by two cadet staffs.">
+<link rel="stylesheet" href="../../shared/det250.css?v=r2">
+<link rel="stylesheet" href="../style.css?v=w230">
+<style>
+/* The White Cell's run sheet (2 Jan 2027): one Letter page. Its minutes were timed on eight whole matches between computers; if the clocks or the
+   playback speed change, time them again. */
+.rs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px}
+.rs h3{margin:14px 0 6px;font-size:1.05rem;color:var(--d250-gold,#f1be48)} .rs h3 small{font-size:.8rem;font-weight:600;color:var(--d250-soft,#b2b3b8)}
+.rs ul{margin:0;padding-left:18px} .rs li{margin:4px 0}
+.rs .gtable:not(.fix) td{white-space:nowrap} .rs .gtable td:first-child{white-space:normal;font-weight:700} .rs .gtable.fix td:first-child{width:36%} .rs .gtable th{font-size:.8rem;color:var(--d250-soft,#b2b3b8)}
+.rs .top{grid-column:1/-1;margin:0 0 4px}
+@media screen and (max-width:860px){.rs{grid-template-columns:minmax(0,1fr)} .packet{grid-template-columns:minmax(0,1fr)} .packet .ppage{min-width:0;padding:16px}}
+@media print{
+  @page{size:letter;margin:.45in}
+  .ppage{font-size:8.5pt;line-height:1.26;break-after:auto!important;page-break-after:auto!important} .ppage h2{font-size:16pt;margin:0}
+  .rs .kick{color:#333} .rs .note{font-size:8pt;margin:3px 0}
+  .rs{display:block;columns:2;column-gap:.26in} .rs>div{display:contents} .rs>.top{display:block;column-span:all} .rs h3{break-after:avoid} .rs h3.wf{break-before:column;margin-top:0} .rs li,.rs tr{break-inside:avoid} .rs h3{margin:6px 0 1px;font-size:10.5pt;color:#000} .rs h3 small{color:#333;font-size:8.5pt} .rs li{margin:1px 0}
+  .rs .gtable{font-size:8.4pt;margin:2px 0} .rs .gtable th,.rs .gtable td{padding:2px 5px} .rs .gtable th{color:#333;font-size:8pt}
+}
+</style>
+</head>
+<body>
+<a class="d250-bar" href="../" aria-label="Storm HQ, Det 250: back to Storm Front"><img src="../../shared/det250-patch-icon.png" alt="" width="26" height="26"><span class="d250-name">Storm HQ</span><span class="d250-sub">Det 250</span><span class="d250-all"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Storm Front</span><span class="d250-tool"><img src="../../shared/card-art/storm-front.webp" alt="" width="24" height="24"><span>Storm Front run sheet</span></span></a>
+
+<header class="d250-head inbar" style="--tone:#1e3a8a">
+  <div class="d250-head-in">
+    <span class="d250-head-icon art" aria-hidden="true"><img src="../../shared/card-art/storm-front.webp" alt="" width="56" height="56"></span>
+    <div class="d250-head-text">
+      <p class="d250-eyebrow">Det 250 &middot; Wargame</p>
+      <h1>Storm Front run sheet</h1>
+      <p class="d250-head-sub">One page for whoever runs the match.</p>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="toolbar noprint">
+    <div class="tb-left"><span class="pill">White Cell run sheet</span></div>
+    <div class="tb-right"><button type="button" class="btn go" id="printBtn">Print or save as PDF</button></div>
+  </div>
+  <div class="packet"><article class="ppage"><div class="rs">
+    <div class="top"><p class="kick">Storm Front &middot; White Cell</p><h2>Run sheet</h2><p>What to do before, during and after a match, and what to do when something breaks.</p></div>
+    <div>
+      <h3>Before the day</h3>
+      <ul>
+        <li>Open <b>Host Game</b>. Pick the map, the island bonuses and the number of days, then press <b>Save game</b>. That file is the exact map your packets show.</li>
+        <li>Send each staff its own packet (the two <b>Packet</b> buttons on the map card) at least 24 hours ahead.</li>
+        <li>Have everyone watch the Intro Brief and read the page on their own seat.</li>
+        <li>Book a room with a table for each staff, far enough apart that they can't overhear each other. Bring two laptops and their chargers.</li>
+      </ul>
+      <h3>Set up <small>5 to 10 minutes</small></h3>
+      <ul>
+        <li>Open Host Game, press <b>Load a saved game</b> and pick your file.</li>
+        <li>Press <b>Full screen</b> for the room code and QR code. Each staff needs 4 to 6 cadets. With four, one cadet takes JFACC and A5/A9, and one takes DIRMOBFOR and A4/A7.</li>
+        <li>Press <b>Fill open seats with computers</b>. Nobody moves the units of an empty seat.</li>
+        <li>On the second laptop, open <b>White Cell screen</b> and type the room code, then press <b>Let in</b> on the first. It keeps a copy of the match.</li>
+        <li>Keep the White Cell view off the projector until the debrief. It shows both sides.</li>
+        <li>For more than one match, <b>Several matches</b> on the Storm Front page runs up to eight on one laptop, each with its own room code.</li>
+      </ul>
+      <h3>Planning <small>15 to 25 minutes</small></h3>
+      <ul>
+        <li>Set the minutes and press <b>Start planning</b>. Each staff's card shows the steps it has finished.</li>
+        <li>The A5/A9 leads the planning. The JFACC picks the perk and locks in the COA.</li>
+        <li>Have each JFACC give the staff their order out loud, in about a minute: situation, mission, execution, sustainment, command and control.</li>
+        <li>Once time is up and both staffs have locked in a COA and a perk, day 1 starts by itself. If a staff needs longer, press <b>5 minutes</b>. If you start anyway, that staff plays the whole match without a perk.</li>
+      </ul>
+      <h3>Each day <small>about 4 minutes</small></h3>
+      <ul>
+        <li>Cadets get 2 minutes for orders on days 1 to 3, then 3 minutes. The day plays back, and the next one starts by itself.</li>
+        <li><b>Hold</b> stops the next day from starting. <b>Pause clock</b> stops the order clock.</li>
+        <li>During the playback, ask a JFACC why the staff did what it did. TO 4.3 wants them to justify their decisions.</li>
+        <li>Injects come by themselves from day 4 on. <b>Release the next one now</b> brings one early.</li>
+        <li>Press <b>Save game</b> every few days.</li>
+      </ul>
+      <h3>Debrief <small>10 to 15 minutes</small></h3>
+      <ul>
+        <li>It opens on every screen after the last day, and the A5/A9 leads it. Ask what they planned, what happened, why, and what they'd do differently. Print it if you want a record.</li>
+      </ul>
+      <h3 class="wf">What to watch for</h3>
+      <ul class="wf">
+        <li>Does the COA fit the units and supply they have?</li>
+        <li>Can every seat say what the JFACC wants done today?</li>
+        <li>Do seats check with each other on fuel, targets and airlift before the clock runs out?</li>
+        <li>Do they change the plan when the enemy or an inject surprises them?</li>
+      </ul>
+    </div>
+    <div>
+      <h3>How long a match takes</h3>
+      <table class="gtable"><thead><tr><th>You have</th><th>Planning</th><th>Days</th><th>Total</th></tr></thead><tbody>
+        <tr><td>One 75 minute class</td><td>20 min</td><td>8</td><td>65 min</td></tr>
+        <tr><td>A 75 minute class, planned the class before</td><td>Done</td><td>12</td><td>65 min</td></tr>
+        <tr><td>An LLAB, 0605 to 0730</td><td>15 min</td><td>8</td><td>70 min</td></tr>
+        <tr><td>An LLAB, 0605 to 0800</td><td>25 min</td><td>12</td><td>100 min</td></tr>
+      </tbody></table>
+      <p class="note">That includes 5 minutes to join and 10 for the debrief, plus 10 for check-in at an LLAB. A day takes about 4 minutes, and the playbacks get longer late in the match. <b>For 8 days, pick a random map</b>, since a short match on the Classic map leans toward China. These come from eight timed matches between computers.</p>
+      <h3>When something goes wrong</h3>
+      <table class="gtable fix"><tbody>
+        <tr><td>A screen says Lost the White Cell laptop</td><td>Wait 30 seconds, then refresh the page. If it's still stuck, switch the phone to cellular data.</td></tr>
+        <tr><td>A cadet is back on another device</td><td>Join with the same name and don't tap a seat. Theirs comes back in about 30 seconds.</td></tr>
+        <tr><td>A cadet has to leave</td><td>Press the &times; by their name, then <b>Fill open seats with computers</b>. They can take the seat back later.</td></tr>
+        <tr><td>You closed the White Cell page</td><td>Open Host Game again in the same browser. The match and the room come back.</td></tr>
+        <tr><td>The White Cell laptop died</td><td>Wait for <b>Run the match here</b> on the second laptop and press it. Everyone comes back by themselves in a minute or two. With no second laptop, load your last saved game on another one.</td></tr>
+        <tr><td>The top right says Reconnecting, but cadets can still play</td><td>Keep playing. Nobody new can join until it clears.</td></tr>
+        <tr><td>Nobody can join</td><td>Try a phone hotspot. If that doesn't work, press Save game, open <b>Test Game</b>, load the file there and take turns at one screen.</td></tr>
+        <tr><td>You're out of time</td><td>On the Room tab, press <b>End the match now</b> twice. The side with more Victory Points wins, and the debrief opens.</td></tr>
+        <tr><td>You want to finish another day</td><td>Press Save game. Any laptop can open the file, and cadets get their seats back when they join.</td></tr>
+        <tr><td>The page looks cut off on a small laptop</td><td>Press F11 for full screen, or Ctrl and minus to zoom out.</td></tr>
+      </tbody></table>
+    </div>
+  </div></article></div>
+</main>
+
+<footer class="d250-foot">
+  <img class="footer-patch" src="../../shared/det250-patch.png" alt="AFROTC Detachment 250 patch" width="96" height="100" loading="lazy">
+  <p class="motto">Optimi In Medio Patrae</p>
+  <p class="tagline">We Are The Storm</p>
+  <p class="footer-note">Storm HQ &middot; AFROTC Detachment 250 &middot; Iowa State University</p>
+  <p class="source-line">The White Cell's run sheet for Storm Front, a training wargame for AFROTCI 36-2011 V1 TO 4.3. The islands and scenario are fictional.</p>
+  <p class="created-by">Created by Captain Scott Russell, Operations Flight Commander, AFROTC Detachment 250</p>
+</footer>
+
+<script src="../../data/roster.js"></script>
+<script src="../../shared/signin.js"></script>
+<script src="../../shared/profile.js?v=10"></script>
+<script>
+document.getElementById("printBtn").addEventListener("click", function () { window.print(); });
+</script>
+</body>
+</html>

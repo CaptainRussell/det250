@@ -235,8 +235,11 @@ const JOBS = [
     P("The AFROTC Ribbon Chart changed (attached). Update the Ribbon Rack Builder.")]},
   {art:"afsc", tone:"#1d4ed8", name:"Officer Classification Directory", freq:"Rarely", static:true, what:"Built from the AFOCD (Officer Classification Directory). AFPC publishes a new edition each April and October.", prompts:[
     P("A new AFOCD is attached (saved as text). Rerun tools/afsc-build.py on it, then check afsc/data.js for new, renamed or removed AFSCs and changed degree tiers in Appendix A.")]},
-  {art:"lessons", tone:"#b45309", name:"Storm Front and Lessons", freq:"Rarely", static:true, what:"Storm Front has its own card. Lessons, which only cadre see, holds Financial Readiness, Cyberwarfare, Practicum Adventure and Spin the Wheel. Rosters come from the shared roster.", prompts:[
-    P("In [Storm Front, Practicum Adventure, Financial Readiness, Cyberwarfare or Spin the Wheel], [describe the change you want].")]}
+  {art:"storm-front", tone:"#1e3a8a", name:"Storm Front", freq:"Rarely", static:true, what:"The TO 4.3 wargame. Nothing to update between matches: the White Cell's run sheet and both packets are on its own page. Its rules are in storm-front/NOTES.md, which the assistant reads first.", prompts:[
+    P("In Storm Front, [describe the change you want]. Read storm-front/NOTES.md first. If it changes a combat number, measure it on both maps before you open the pull request."),
+    P("AFROTCI 36-2011 Vol 1 has a new edition, attached. Check Storm Front's TO 4.3 text, packet and doctrine references against it, and fix what changed.")]},
+  {art:"lessons", tone:"#b45309", name:"Lessons", freq:"Rarely", static:true, what:"Only cadre see this card. It holds Financial Readiness, Cyberwarfare, Practicum Adventure, Spin the Wheel and the AFAS 3420 lessons. Rosters come from the shared roster.", prompts:[
+    P("In [Practicum Adventure, Financial Readiness, Cyberwarfare, Spin the Wheel or an AFAS 3420 lesson], [describe the change you want].")]}
 ];
 const TIPS = [
   "<b>One job per session.</b> Short, focused sessions give cleaner pull requests that are easy to check.",

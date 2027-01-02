@@ -71,7 +71,7 @@ var UNITS = {
          move:2, see:1, seeStealth:1, stealth:0, evade:0},
   /* ---- China's Fishing Fleet perk brings it (Captain Russell, 25 Dec 2026): never bought. It moves over open sea only, and
      the USA may see it but can't fire on it ---- */
-  boat: {name:"Fishing boat", short:"Fishing boat", tag:"BOAT", side:"china", role:"Fishing boat", seat:"JFACC", cost:0, hp:1, kind:"sea", free:true,
+  boat: {name:"Fishing boat", short:"Fishing boat", tag:"BOAT", slot:"Boat", side:"china", role:"Fishing boat", seat:"JFACC", cost:0, hp:1, kind:"sea", free:true,
          move:3, see:2, seeStealth:1, stealth:0, evade:0},
   /* ---- A2 aims it: the recon satellite ---- */
   kh11: {name:"KH-11", short:"KH-11", side:"usa", role:"Recon satellite", seat:"A2", cost:6, hp:1, kind:"space"},
@@ -182,7 +182,7 @@ var INJECTS = [
   /* Ten cards, each felt by both sides alike (Captain Russell, 25 Dec 2026). days: how long it lasts (1 if left out). */
   {k:"typhoon",   name:"Typhoon", days:3, text:"A typhoon crosses the middle of the map over the next 3 days. Every aircraft that ends a day inside it is lost."},
   {k:"quake",     name:"Earthquake", text:"Both Main Bases and every Outpost take 2 damage. Any base with 2 hit points or fewer left is destroyed."},
-  {k:"solar",     name:"Solar storm", text:"Today both satellite photos show a single tile."},
+  {k:"solar",     name:"Solar storm", text:"Every satellite photo shows a single tile today."},
   {k:"seafog",    name:"Sea fog", text:"Fog covers all the water today. Over water, nothing is seen from farther than the next tile. Satellite photos still work."},
   {k:"fishing",   name:"Fishing season", text:"Fishing boats fill the sea today and report everything. Every unit over water shows to both sides, stealth aircraft included."},
   {k:"tailwind",  name:"Tailwinds", text:"Today every aircraft moves 2 tiles farther and has 2 more fuel range."},

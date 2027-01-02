@@ -11,7 +11,7 @@
      each a target and recommends one. The island order, the build order and the arrows on the map come from the COA and
      its target (expand).
    · Enemy COAs: the enemy's most likely and most dangerous, from the same five.
-   · Decision: one comparison matrix and the A5/A9's recommendation. The JFACC locks in one COA; planning is done.
+   · Decision: one card for each COA and the A5/A9's recommendation. The JFACC locks in one COA; planning is done.
    Only the perk changes play. Nothing typed here is scored (his rule: nothing subjective affects play). Only a field's
    own seat may edit it (21 Dec 2026). The White Cell laptop checks every edit again (applyPatch).
    In the data a COA is {sch: its key in SFEngine.COAS, opt: its target}, for us and for the enemy.
@@ -568,7 +568,7 @@ function unitBody(side, k) {
 /* One layout for every step (Captain Russell, 24 Dec 2026): the detail pane at the left, the big map with your day 1
    forces under it in the middle, and the step's own cards at the right. */
 function stdView(sideHtml, mapHtml, panel) { return '<div class="pstd"><div class="pside">' + sideHtml + '</div><div class="pmapc">' + mapHtml + "</div>" + panel + "</div>"; }
-/* the interactive map of steps 1 and 2, reused on 3, 4 and 5: shaded home lands, cells to point at, the ground key */
+/* the interactive map every step shares: shaded home lands, cells to point at, the ground key */
 function imap(side, x, o, B, more) {
   var m = {terrain: o.terrain, B: B, shade: true, inspect: true, cell: o.cell, tkey: o.tkey, enemy: o.enemy};
   for (var k in more || {}) m[k] = more[k];
@@ -694,7 +694,7 @@ function lockedCoa(plan, side) {
    The JFACC starts with nothing selected (Captain Russell, 19 Dec 2026). */
 function decideCards(plan, side, cur) {
   var b = built(plan), rec = recOf(plan), B = basesOf(plan, side);
-  if (!b.length) return '<p class="note">No COAs yet. The A5/A9 builds them on step 4.</p>';
+  if (!b.length) return '<p class="note">No COAs yet. The A5/A9 builds them on step ' + (SI.coas + 1) + '.</p>';
   return '<div class="dcards">' + b.map(function (n) { var c = plan.coas[n];
     return '<button type="button" class="dcard ' + side + (cur === n ? " on" : "") + '" data-act="p-pick" data-tip="coa:' + c.sch + '" data-n="' + n + '" aria-pressed="' + (cur === n) + '"><span class="dcpic">' + art(SCH[c.sch].art) + '</span><span class="dctx"><small>COA ' + (n + 1) + "</small><b>" + esc(schName(c.sch)) + "</b><span>" + esc(optText(side, B, c.sch, c.opt)) + "</span>" +
       (rec === n ? '<span class="tag rec">★ A5/A9 recommends</span>' : "") + "</span></button>"; }).join("") + "</div>";
@@ -772,6 +772,8 @@ function stepBar(plan, side, n, seats, ph, tent) {
 /* The Modernization step is the game's own Modernization window, where the map sits (Captain Russell, 27 Dec 2026), with
    its You / Enemy switch; the first talent is picked on the tree itself. */
 function flagArt(sd) { return art("flag-" + sd + ".webp"); }
+/* beside a side's written name: the flag alone, since the name already says whose it is */
+function flagPic(sd) { return root.SFUI && root.SFUI.flag ? root.SFUI.flag(sd) : ""; }
 /* the side's flag stands for its name in a heading (Captain Russell, 26 Dec 2026) */
 function flagTag(sd) { return root.SFUI && root.SFUI.img ? root.SFUI.img("flag-" + sd + ".webp", "kflag", NAME[sd]) : NAME[sd] + " "; }
 function S2() { return root.SFUI; }
@@ -982,7 +984,7 @@ var AW_SER = [
   {k: "air", l: "Aircraft left", c: "#22d3ee"}, {k: "force", l: "Own units", c: "#94a3b8"}, {k: "kills", l: "Enemy destroyed", c: "#a855f7"},
   {k: "airKills", l: "Enemy aircraft destroyed", c: "#818cf8"}, {k: "lost", l: "Own units lost", c: "#ec4899"}, {k: "airLost", l: "Own aircraft lost", c: "#fda4af"},
   {k: "sup", l: "Supply on hand", c: "#84cc16"}, {k: "inc", l: "Supply income", c: "#d9f99d"}, {k: "rp", l: "Research points", c: "#e879f9"},
-  {k: "rinc", l: "XP a day", c: "#f5d0fe"}, {k: "seen", l: "Enemy in sight", c: "#a7f3d0"}, {k: "bld", l: "Buildings", c: "#a8a29e"}, {k: "upg", l: "Research done", c: "#7dd3fc"}
+  {k: "rinc", l: "XP a day", c: "#f5d0fe"}, {k: "seen", l: "Enemy in sight", c: "#a7f3d0"}, {k: "bld", l: "Buildings", c: "#a8a29e"}, {k: "upg", l: "Talents picked", c: "#7dd3fc"}
 ];
 function awSer(k) { for (var i = 0; i < AW_SER.length; i++) if (AW_SER[i].k === k) return AW_SER[i]; return null; }
 function awVal(q, k) {
@@ -1080,9 +1082,9 @@ function awSince(last, prev, sd) {
   var ha = awMap(last, "hold"), hb = awMap(prev, "hold");
   SC.islands.forEach(function (i) {
     var a = ha[i.id] || null, b = hb[i.id] || null; if (a === b) return;
-    if (a === sd) out.push({t: "We took " + i.name, good: true});
+    if (a === sd) out.push({t: "We claimed " + i.name, good: true});
     else if (b === sd) out.push({t: "We lost " + i.name + (a ? " to the enemy" : ""), good: false});
-    else if (a === them) out.push({t: "The enemy took " + i.name, good: false});
+    else if (a === them) out.push({t: "The enemy claimed " + i.name, good: false});
     else out.push({t: i.name + " is unclaimed now", good: true});
   });
   var ud = awMapDiff(awMap(last, "units"), awMap(prev, "units")), ld = awMapDiff(awMap(last, "lostBy"), awMap(prev, "lostBy")), kd = awMapDiff(awMap(last, "killsBy"), awMap(prev, "killsBy"));
@@ -1092,7 +1094,7 @@ function awSince(last, prev, sd) {
   var bd = awMapDiff(awMap(last, "bldBy"), awMap(prev, "bldBy"));
   Object.keys(bd).forEach(function (k) { var nm = BLD[k] ? BLD[k].name : k; out.push({t: (bd[k] > 0 ? "Built " : "Lost ") + Math.abs(bd[k]) + " " + nm, good: bd[k] > 0}); });
   var bk = awVal(last, "bldKills") - awVal(prev, "bldKills"); if (bk > 0) out.push({t: "Destroyed " + bk + " enemy building" + (bk > 1 ? "s" : ""), good: true});
-  var ug = awVal(last, "upg") - awVal(prev, "upg"); if (ug > 0) out.push({t: ug + " research pick" + (ug > 1 ? "s" : "") + " working", good: true});
+  var ug = awVal(last, "upg") - awVal(prev, "upg"); if (ug > 0) out.push({t: ug + " new talent" + (ug > 1 ? "s" : ""), good: true});
   var ds = awVal(last, "sup") - awVal(prev, "sup"); if (ds) out.push({t: sgn(ds) + " supply (now " + awVal(last, "sup") + ")", good: ds > 0});
   var di = awVal(last, "inc") - awVal(prev, "inc"); if (di && last.inc != null && prev.inc != null) out.push({t: "Income " + sgn(di) + " supply a day", good: di > 0});
   var dn = awVal(last, "seen") - awVal(prev, "seen"); if (dn && last.seen != null && prev.seen != null) out.push({t: "Enemy units in sight " + sgn(dn) + " (now " + awVal(last, "seen") + ")", good: dn > 0});
@@ -1124,7 +1126,8 @@ function assessHtml(plan, o) {
   var filt = '<div class="awfilt">' + awSeg("p-awseat", AW_SEATS, aw.seat) + awSeg("p-awkind", AW_KINDS, aw.kind) + "</div>";
   var body = "", tab = aw.tab;
   var units = (v.units || []).filter(function (u) { return u.type !== "decoy"; }), enemies = v.enemies || [];
-  var daysLeft = v.over ? 0 : Math.max(0, (v.turns || SC.turns) - (v.turn || last.d) + 1);
+  /* days left counts today. Each day pays at its end, so the last day's supply and XP come too late to spend: one payday fewer */
+  var daysLeft = v.over ? 0 : Math.max(0, (v.turns || SC.turns) - (v.turn || last.d) + 1), paydays = Math.max(0, daysLeft - 1);
   var myIsl = SC.islands.filter(function (i) { return v.islands && v.islands[i.id] && v.islands[i.id].holder === sd; });
   var theirIsl = SC.islands.filter(function (i) { return v.islands && v.islands[i.id] && v.islands[i.id].holder === them; });
   var myMain = (v.bases || []).filter(function (b) { return b.side === sd && b.kind === "main"; })[0];
@@ -1138,18 +1141,21 @@ function assessHtml(plan, o) {
       awTile("Exchange ratio", ratio == null ? (last.kills ? last.kills + ":0" : "0:0") : ratio.toFixed(1) + ":1", "destroyed for each loss") + "</div>";
     /* sustainment check: what supports continued operations */
     var chk = [];
-    var supEnd = (v.supply || 0) + (v.income ? v.income.total : awVal(last, "inc")) * daysLeft, rpEnd = (v.research || 0) + Math.floor(((v.xp || 0) + (v.xpInc || awVal(last, "rinc")) * daysLeft) / E.XP.bar);
+    var supEnd = (v.supply || 0) + (v.income ? v.income.total : awVal(last, "inc")) * paydays, rpEnd = (v.research || 0) + Math.floor(((v.xp || 0) + (v.xpInc || awVal(last, "rinc")) * paydays) / E.XP.bar);
     chk.push({ok: supEnd >= 10, h: "Supply", t: (v.supply || 0) + " on hand, +" + (v.income ? v.income.total : awVal(last, "inc")) + " a day: about " + supEnd + " to spend through day " + (v.turns || SC.turns) + "."});
-    chk.push({ok: rpEnd >= 2, h: "Research", t: (v.research || 0) + " on hand, +" + (v.xpInc || 0) + " XP a day: about " + rpEnd + " more picks by the last day."});
+    chk.push({ok: rpEnd >= 2, h: "Talents", t: (v.research || 0) + " to pick now, +" + (v.xpInc || 0) + " XP a day: about " + rpEnd + " more by the last day."});
     var airLoss = m.length ? awVal(last, "airLost") / m.length : 0, airEnd = Math.max(0, Math.round(awVal(last, "air") - airLoss * daysLeft));
     chk.push({ok: airEnd >= 3, h: "Aircraft", t: awVal(last, "air") + " aircraft, losing " + airLoss.toFixed(1) + " a day: about " + airEnd + " left at the end at this rate."});
     var pd = myIsl.reduce(function (a, i) { return a + E.islandVp(i, v); }, 0) - theirIsl.reduce(function (a, i) { return a + E.islandVp(i, v); }, 0);
     var endM = (v.vp ? v.vp[sd] - v.vp[them] : 0) + pd * Math.max(0, daysLeft) + E.SCORE.end * (myIsl.length - theirIsl.length);
     chk.push({ok: endM > 0, h: "Islands", t: "We have " + myIsl.length + ", the enemy " + theirIsl.length + ". If nothing changes the final margin is about " + sgn(endM) + " VP."});
-    chk.push({ok: enemies.length > 0, h: "Eyes on the enemy", t: enemies.length ? enemies.length + " enemy units in sight now." : "Nothing in sight. Ask the A2 for a drone or a satellite photo."});
+    /* the same count as the tile above it: as the last day ended (full game review, 2 Jan 2027; the Intel tab has the count right now) */
+    var sn0 = awVal(last, "seen");
+    chk.push({ok: sn0 > 0, h: "Eyes on the enemy", t: sn0 ? sn0 + " enemy unit" + (sn0 === 1 ? "" : "s") + " in sight as day " + last.d + " ended." : "Nothing in sight as day " + last.d + " ended. Ask the A2 for a drone or a satellite photo."});
     var have = {}; (v.buildings || []).forEach(function (b) { if (b.side === sd) have[b.kind] = (have[b.kind] || 0) + 1; });
-    var miss = Object.keys(BLD).filter(function (k) { return BLD[k].prod && !have[k] && !(BLD[k].side && BLD[k].side !== sd); });
-    chk.push({ok: !miss.length, h: "Production", t: miss.length ? "Not built yet: " + miss.map(function (k) { return BLD[k].name; }).join(", ") + "." : "Every production building stands."});
+    /* only the buildings that make units: an Outpost is a base, and a radar site or a fuel farm is a choice */
+    var miss = Object.keys(BLD).filter(function (k) { return E.makes(sd, k).length && !have[k]; });
+    chk.push({ok: !miss.length, h: "Production", t: miss.length ? "Not built yet: " + miss.map(function (k) { return BLD[k].name; }).join(", ") + "." : "Every building that makes units stands."});
     var bad = (v.bases || []).filter(function (b) { return b.side === sd && b.runway && b.runway !== "open"; });
     chk.push({ok: !bad.length, h: "Runways", t: bad.length ? bad.map(function (b) { return b.name + " " + b.runway; }).join(", ") + "." : "Every runway is open."});
     var since = awSince(last, prev, sd);
@@ -1186,7 +1192,7 @@ function assessHtml(plan, o) {
   if (tab === "econ") {
     var inc = v.income || {total: awVal(last, "inc"), parts: []};
     var upDone = Object.keys((v.upgrades && v.upgrades.done) || {});
-    var supEnd2 = (v.supply || 0) + inc.total * daysLeft;
+    var supEnd2 = (v.supply || 0) + inc.total * paydays;
     body += '<div class="mtiles">' + awTile("", v.supply || 0, "on hand", "", vpLabel("sup", "Supply now", sd)) + awTile("", "+" + inc.total, "a day", "", vpLabel("inc", "Supply income", sd)) + awTile("", v.research || 0, "points", "", vpLabel("rp", "Research now", sd)) + awTile("", "+" + (v.xpInc || 0) + " XP", "a day", "", vpLabel("rinc", "Research income", sd)) +
       awTile("", supEnd2, "if income holds", "", vpLabel("sup", "Supply to the end", sd)) + awTile("Days left", daysLeft, "of " + (v.turns || SC.turns)) + awTile("Talents", upDone.length, "picked") + awTile("Buildings", (v.buildings || []).filter(function (b) { return b.side === sd; }).length, "standing") + "</div>";
     body += '<div class="awgrid2"><section class="awcard"><h3>Where tomorrow\'s supply comes from</h3>' + awBars((inc.parts || []).map(function (p) { var mm = /^(.*) (\d+)(?: \((.*)\))?$/.exec(p) || [p, p, 0];
@@ -1239,7 +1245,7 @@ function assessHtml(plan, o) {
     var ebases = (v.bases || []).filter(function (b) { return b.side === them; }), eblds = (v.buildings || []).filter(function (b) { return b.side === them; });
     body += '<div class="mtiles">' + awTile("In sight now", enemies.length, "enemy units") + awTile("Last seen", (v.ghosts || []).length, "out of sight now") +
       awTile("Enemy bases known", ebases.length, "Main Base and Outposts") + awTile("Enemy buildings seen", eblds.length, "") + awDiffTile(last, prev, "evp", "Enemy VP", false) +
-      awTile("Enemy islands", theirIsl.length, "claimed now") + awTile("Enemy killed", awVal(last, "kills"), "units so far") + awTile("Photos left today", v.satLeft != null ? v.satLeft : v.sat ? 0 : 1, "satellite") + "</div>";
+      awTile("Enemy islands", theirIsl.length, "claimed now") + awTile("Enemy destroyed", awVal(last, "kills"), "units so far") + awTile("Photos left today", v.satLeft != null ? v.satLeft : v.sat ? 0 : 1, "satellite") + "</div>";
     body += '<div class="awgrid2"><section class="awcard"><h3>Enemy in sight now</h3>' + awBars(Object.keys(sn).sort(function (a, b) { return sn[b] - sn[a]; }).map(function (k) { return {l: awName(k), v: sn[k], pic: awPic(k, them), tone: "var(--" + them + ")"}; }), {empty: "Nothing in sight that matches. Ask the A2 for a drone or a satellite photo."}) + "</section>" +
       '<section class="awcard"><h3>Last seen, out of sight now</h3>' + (Object.keys(gh).length ? '<ul class="awlist">' + Object.keys(gh).sort(function (a, b) { return gh[b].n - gh[a].n; }).map(function (k) { return '<li><span class="awpic">' + awPic(k, them) + "</span><b>" + gh[k].n + " " + esc(awName(k)) + "</b><small>last seen day " + gh[k].t + "</small></li>"; }).join("") + "</ul>" : '<p class="note">No old sightings.</p>') + "</section></div>";
     body += '<div class="awgrid2"><section class="awcard"><h3>Enemy bases and buildings</h3>' + (ebases.length || eblds.length ? '<ul class="awlist">' + ebases.map(function (b) { return "<li><b>" + esc(b.name) + "</b><small>" + esc(b.out ? "Destroyed" : "Runway " + (b.runway === "unknown" ? "not seen today" : b.runway)) + "</small></li>"; }).join("") +
@@ -1267,7 +1273,7 @@ function assessHtml(plan, o) {
 
   if (tab === "table") {
     var cols = [["d", "Day"], ["me", "Main effort"], ["vp", "VP"], ["evp", "Enemy VP"], ["isl", "Islands"], ["air", "Aircraft"], ["force", "Units"], ["airLost", "Aircraft lost"], ["lost", "Units lost"], ["kills", "Destroyed"],
-      ["sup", "Supply"], ["inc", "Income"], ["rp", "Research"], ["seen", "In sight"], ["bld", "Buildings"], ["upg", "Research"]];
+      ["sup", "Supply"], ["inc", "Income"], ["rp", "Research"], ["seen", "In sight"], ["bld", "Buildings"], ["upg", "Talents"]];
     var ts = aw.sort.table, rows2 = mr.slice();
     rows2.sort(function (a, b) { var x = ts.k === "me" ? focusName(a.me).localeCompare(focusName(b.me)) : awVal(a, ts.k) - awVal(b, ts.k); return x * ts.dir || a.d - b.d; });
     body += '<div class="mxwrap"><table class="matrix moet awt"><thead><tr>' + cols.map(function (c) {
@@ -1368,16 +1374,16 @@ function moeChart(m, k, label) {
 /* The A9's part of the debrief: the plan against what happened. g is the final game (full on the White Cell laptop;
    a seat gets its own side's moe, and mainEffort list). */
 function a9Html(g, plan, s) {
-  var c = pickedCoa(plan), pk = plan.pick, m = (g.moe && g.moe[s]) || [], last = m[m.length - 1] || {}, x = c ? expand(s, c) : null;
+  var c = pickedCoa(plan), pk = plan.pick, m = (g.moe && g.moe[s]) || [], last = m[m.length - 1] || {};
   var me = g.me && g.me[s] ? g.me[s] : (g.history || []).map(function (h) { return h.orders && h.orders[s] ? h.orders[s].mainEffort : null; });
   var won = g.winner === s ? "Won" : g.winner === "draw" ? "Draw" : "Lost", margin = g.vp[s] - g.vp[E.OTHER[s]];
-  var h = '<div class="a9side"><p class="ph"><span class="dot ' + s + '"></span>' + NAME[s] + ": " + (c ? esc(coaTitle(c, pk.coa)) + " <small>(" + esc(optText(s, basesOf(plan, s), c.sch, c.opt)) + (pk.perk ? "; perk: " + esc(E.perkInfo(pk.perk).name) : "") + ")</small>" : "no COA locked in") + "</p>";
+  var h = '<div class="a9side"><p class="ph">' + flagTag(s) + (c ? esc(coaTitle(c, pk.coa)) + " <small>(" + esc(optText(s, basesOf(plan, s), c.sch, c.opt)) + (pk.perk ? "; perk: " + esc(E.perkInfo(pk.perk).name) : "") + ")</small>" : "No COA locked in") + "</p>";
   var dash = function (v) { return v != null ? v : "–"; };
   h += '<div class="mxwrap"><table class="matrix a9t"><thead><tr><th>Result</th><th>' + vpi(s) + ' margin</th><th>Islands at the end</th><th>Own units lost</th><th>Enemy destroyed</th></tr></thead><tbody>' +
     "<tr><td><b>" + won + "</b></td><td>" + sgn(margin) + "</td><td>" + dash(last.isl) + "</td><td>" + dash(last.lost) + "</td><td>" + dash(last.kills) + "</td></tr></tbody></table></div>";
   if (m.length > 1) h += '<div class="moecs">' + moeChart(m, "isl", "Islands claimed") + moeChart(m, "air", "Aircraft left") + moeChart(m, "kills", "Enemy destroyed") + moeChart(m, "lost", "Own units lost") + "</div>";
-  if (m.length) h += '<div class="mxwrap"><table class="matrix a9t calls"><thead><tr><th>Day</th>' + m.map(function (q) { return "<th>" + q.d + "</th>"; }).join("") + "</tr></thead><tbody>" +
-    "<tr><th>Main effort</th>" + m.map(function (q, i) { return "<td>" + esc(focusName(me[i])) + "</td>"; }).join("") + "</tr></tbody></table></div>";
+  /* the same chips as the Analysis Window: they wrap, so a 15 day match fits a phone and the printed page */
+  if (m.length) h += '<p class="melab">Main effort by day</p><div class="awme">' + m.map(function (q, i) { return "<span" + (me[i] ? "" : ' class="none"') + "><small>D" + q.d + "</small>" + esc(me[i] ? focusName(me[i]) : "None") + "</span>"; }).join("") + "</div>";
   return h + "</div>";
 }
 /* d: {game (the final state), snaps, plans {usa, china}, side (null = White Cell), turn (replay turn index), edit (seats may type the team notes)} */
@@ -1396,13 +1402,13 @@ function aarHtml(d) {
     var last = snaps[snaps.length - 1];
     h += '<section class="card aartrk"><h3>The COA against what happened</h3><p class="note">Did the play follow the plan?</p>' + trackKey() + '<div class="aarmaps">' + sides.map(function (s) {
       var c = pickedCoa(d.plans[s]);
-      return '<figure><figcaption><span class="dot ' + s + '"></span>' + NAME[s] + ": " + (c ? esc(coaTitle(c, d.plans[s].pick.coa)) : "no COA locked in") + "</figcaption>" +
+      return '<figure><figcaption>' + flagTag(s) + (c ? esc(coaTitle(c, d.plans[s].pick.coa)) : "No COA locked in") + "</figcaption>" +
         miniMap({u: [], see: last.see, gh: {}}, "truth", terrain, tracks(snaps, s, 10) + planDefs() + arrowSvg(c && expand(s, c, basesOf(d.plans[s], s)), s, "ghost")) + "</figure>";
     }).join("") + "</div></section>";
     var ti = Math.max(1, Math.min(snaps.length - 1, d.turn || snaps.length - 1)), sn = snaps[ti];
-    h += '<section class="card"><h3>Replay: what each side saw next to the truth</h3><div class="row"><label class="fld inline">After day <input type="range" min="1" max="' + (snaps.length - 1) + '" value="' + ti + '" data-act="p-turn" aria-label="Turn"></label><b class="tnum">' + ("Day " + ti) + "</b></div>" +
+    h += '<section class="card aarrep"><h3>Replay: what each side saw next to the truth</h3><div class="row"><label class="fld inline">After day <input type="range" min="1" max="' + (snaps.length - 1) + '" value="' + ti + '" data-act="p-turn" aria-label="Turn"></label><b class="tnum">' + ("Day " + ti) + "</b></div>" +
       '<div class="aarmaps three">' + (d.side ? [d.side, "truth"] : ["usa", "truth", "china"]).map(function (m) {
-        return "<figure><figcaption>" + (m === "truth" ? "The truth" : '<span class="dot ' + m + '"></span>What ' + NAME[m] + " saw") + "</figcaption>" + miniMap(sn, m, terrain) + "</figure>";
+        return "<figure><figcaption>" + (m === "truth" ? "The truth" : flagPic(m) + "What " + (m === "usa" ? "the USA" : NAME[m]) + " saw") + "</figcaption>" + miniMap(sn, m, terrain) + "</figure>";
       }).join("") + "</div>" + (d.events && d.events[ti] && root.SFUI ? '<ol class="log aarlog">' + root.SFUI.logHtml(d.events[ti], false, "Nothing seen today.") + "</ol>" : "") + "</section>";
   }
   var inj = g.injects || [];
@@ -1411,7 +1417,7 @@ function aarHtml(d) {
   h += '<section class="card"><h3>Team discussion</h3><p class="note">What went well, what didn\'t, and why. Not scored.</p>';
   sides.forEach(function (s) {
     var p = d.plans[s];
-    h += '<div class="aardisc"><p class="ph"><span class="dot ' + s + '"></span>' + NAME[s] + "</p>" + AAR_AREAS.map(function (a) {
+    h += '<div class="aardisc"><p class="ph">' + flagTag(s) + "</p>" + AAR_AREAS.map(function (a) {
       var ok = d.edit && d.edit[s];
       return '<div class="aarrow"><b>' + a[1] + "</b>" + ["good", "bad"].map(function (k) {
         var path = "aar." + a[0] + "." + k, v = p.aar[a[0]][k];
@@ -1533,7 +1539,29 @@ function screen(o) {
   /* The way to the map opens once a COA and a perk are locked in (the planning room closes by itself then). While it
      can't be used, the button is gone and a short status line says when the map opens (Captain Russell, 21 Dec 2026:
      a greyed out Start planning floating over the steps did nothing and confused). */
+  /* Every step fits the window, so nobody scrolls in the planning room (full game review, 1 Jan 2027): a side column that is
+     taller than the room over the bottom bar is drawn a little smaller, and what still runs under the bar (the band across
+     the top wraps to another line in some windows) comes off the map's size. Measured again after every change. */
+  function fitSide(r, sel, foot, top) {
+    var e = r.querySelector(sel); if (!e) return; e.style.zoom = "";
+    if (root.innerWidth <= 1000) return;
+    for (var z = 1, n = 0; n < 3; n++) {
+      var q = e.getBoundingClientRect(), space = foot - 4 - (q.top + top);
+      if (space < 120 || q.height <= space || z <= .72) return;
+      z = Math.max(.72, Math.floor(1000 * z * space / q.height) / 1000); e.style.zoom = z;
+    }
+  }
+  function fitRoom() {
+    var dl = document.getElementById("sfDoc"), r = dl && dl.open && dl.querySelector(".planroom"), b = r && r.querySelector(".prbar"); if (!b) return;
+    var c = r.querySelector(".pmapc"), foot = b.getBoundingClientRect().top;
+    r.style.removeProperty("--pfx");
+    if (c && root.innerWidth > 1000) { var over = Math.ceil(c.getBoundingClientRect().bottom + dl.scrollTop + 4 - foot); if (over > 0) r.style.setProperty("--pfx", Math.min(over, 160) + "px"); }
+    fitSide(r, ".pside", foot, dl.scrollTop); fitSide(r, ".tpanel", foot, dl.scrollTop);
+  }
+  function fitPane() { var dl = document.getElementById("sfDoc"), r = dl && dl.open && dl.querySelector(".planroom"), b = r && r.querySelector(".prbar"); if (b) fitSide(r, ".tpanel", b.getBoundingClientRect().top, dl.scrollTop); }
+  root.addEventListener && root.addEventListener("resize", fitRoom);
   function gate() {
+    fitRoom();
     var dl = document.getElementById("sfDoc"), b = dl && dl.querySelector("[data-close]"), w = dl && dl.querySelector(".prhint");
     var wait = function (txt) {
       if (!b) return;
@@ -1721,13 +1749,13 @@ function screen(o) {
       /* pointing at a planning map cell reads its ground in the card beside it; leaving the map puts back the tapped one */
       var tshow = function (c) { var b = dl.querySelector(".tinfo"); if (!b) return;
         var pin = b.dataset.x != null ? [+b.dataset.x, +b.dataset.y] : null; var tp = b.closest(".tpanel"); if (tp) tp.classList.toggle("tip", !c && !!tp.dataset.pin);
-        b.innerHTML = tinfoBody(b.dataset.side, c || pin, b.dataset.mode, b.dataset.k, b.dataset.main ? b.dataset.main.split(",").map(Number) : null);
+        b.innerHTML = tinfoBody(b.dataset.side, c || pin, b.dataset.mode, b.dataset.k, b.dataset.main ? b.dataset.main.split(",").map(Number) : null); fitPane();
         var at = c || pin; root.SFUI.coordAt(dl.querySelector(".pmap.insp"), at ? at[0] : null, at ? at[1] : null); };
       dl.addEventListener("mouseover", function (e) { var c = e.target.closest && e.target.closest(".pmap.insp [data-x]"); if (c) tshow([+c.dataset.x, +c.dataset.y]); });
       dl.addEventListener("mouseout", function (e) { var m = e.target.closest && e.target.closest(".pmap.insp"); if (m && !(e.relatedTarget && m.contains(e.relatedTarget))) tshow(null); });
       /* pointing at a tile reads it in the detail pane; leaving puts back what a click kept there */
       var tipAt = null, tipShow = function (key) { var p = dl.querySelector(".tpanel"), b = p && p.querySelector(".tipbox"); if (!b) return;
-        var k = key || p.dataset.pin || "", html = k ? tipHtml(p.dataset.side, k) : ""; b.innerHTML = ecx(html); p.classList.toggle("tip", !!html);
+        var k = key || p.dataset.pin || "", html = k ? tipHtml(p.dataset.side, k) : ""; b.innerHTML = ecx(html); p.classList.toggle("tip", !!html); fitPane();
         dl.querySelectorAll(".islhl").forEach(function (g) { g.classList.toggle("on", g.dataset.isl === k); }); };
       dl.addEventListener("mouseover", function (e) { var t = e.target.closest && !e.target.closest(".ttpop") && e.target.closest("[data-tip]"), k = t ? t.dataset.tip : null; if (k === tipAt) return; tipAt = k; if (k) tipShow(k); });
       dl.addEventListener("mouseout", function (e) { var t = e.target.closest && e.target.closest("[data-tip]"); if (!t || (e.relatedTarget && t.contains(e.relatedTarget))) return; tipAt = null; tipShow(null); });
@@ -1745,7 +1773,7 @@ function screen(o) {
     if (!o.aarEl) return;
     var d = o.aarData && o.aarData(st.turn);
     /* the review waits for the last day's playback (Captain Russell, 24 Dec 2026: no spoilers) */
-    if (d && o.aarEl.hidden && window.SFFX && SFFX.busy()) return;
+    if (d && o.aarEl.hidden && window.SFFX && !SFFX.ended(true)) return;
     o.aarEl.hidden = !d; if (!d) { aarSeen = false; return; }
     var a = document.activeElement, keep = a && o.aarEl.contains(a) && a.dataset.pf ? {pf: a.dataset.pf, side: a.dataset.side, s: a.selectionStart} : null;
     o.aarEl.innerHTML = ecx(aarHtml(d));
@@ -1766,7 +1794,10 @@ function screen(o) {
   }
   if (o.aarEl) {
     listen(o.aarEl);
-    o.aarEl.addEventListener("click", function (e) { var t = e.target.closest("[data-act]"); if (t && t.dataset.act === "p-print") { document.body.classList.add("print-aar"); window.print(); setTimeout(function () { document.body.classList.remove("print-aar"); }, 500); } });
+    o.aarEl.addEventListener("click", function (e) { var t = e.target.closest("[data-act]"); if (!t || t.dataset.act !== "p-print") return;
+      /* the class stays until the print window closes: some browsers return from print() while the preview is still being drawn */
+      var off = function () { document.body.classList.remove("print-aar"); window.removeEventListener("afterprint", off); };
+      document.body.classList.add("print-aar"); window.addEventListener("afterprint", off); window.print(); });
   }
   function popts(side) { return {side: side, seats: o.seats(side), phase: o.phase(), view: o.view ? o.view(side) : null, orders: o.orders ? o.orders(side) : null, cov: st.cov}; }
   return {st: st, panel: function () { var side = o.side(); return playCard(o.plan(side), popts(side)); },

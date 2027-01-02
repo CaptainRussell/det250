@@ -2025,23 +2025,30 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   ok(String(lone(8, 8)) === "true,true" && String(lone(6, 10)) === "true,false" && String(lone(11, 4, true)) === "true,true", "an enemy out of fuel is seen going down only by a side that has it in sight or tracks it " + [lone(8, 8), lone(6, 10), lone(11, 4, true)].join(" ")); }
 
 // Messages between the White Cell laptop and the seats (Captain Russell, 24 Dec 2026): PeerJS refuses a JSON message of
-// 16,300 bytes or more, so net.js must split big ones, in both directions, and put them back together
-{ let refused = 0; const hosts = {};
+// 16,300 bytes or more, so net.js must split big ones, in both directions, and put them back together. The second time
+// round both ends can zip (2 Jan 2027): a big one goes to the seat zipped, and nothing may overtake it on the way
+{ const sent = [];
+for (const zip of [false, true]) { let refused = 0, bytes = 0; const hosts = {};
   const emitter = () => { const f = {}; return { on: (k, fn) => { (f[k] = f[k] || []).push(fn); }, emit: (k, v) => (f[k] || []).forEach(fn => fn(v)) }; };
   class Peer { constructor(id) { Object.assign(this, emitter()); this.open = true; if (typeof id === "string") hosts[id] = this; }
     connect(id) { const a = emitter(), b = emitter(); a.open = b.open = true; a.close = b.close = () => {};
-      const link = (to) => (m) => { const s = JSON.stringify(m); if (new TextEncoder().encode(s).length >= 16300) refused++; else to.emit("data", JSON.parse(s)); };
+      const link = (to) => (m) => { const s = JSON.stringify(m); const n = new TextEncoder().encode(s).length; if (to === a) bytes += n; if (n >= 16300) refused++; else to.emit("data", JSON.parse(s)); };
       a.send = link(b); b.send = link(a); hosts[id].emit("connection", b); this.conn = a; return a; } }
   let last; const box = { Peer: class extends Peer { constructor(...x) { super(...x); last = this; } }, location: { search: "" }, document: { addEventListener() {}, visibilityState: "visible" },
-    addEventListener() {}, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, TextEncoder, console };
+    addEventListener() {}, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, TextEncoder, console, ...(zip ? { CompressionStream, DecompressionStream, Response, btoa, atob } : {}) };
   box.window = box; vm.createContext(box); vm.runInContext(fs.readFileSync(new URL("../storm-front/net.js", import.meta.url), "utf8"), box);
-  const atHost = [], atSeat = [];
+  const atHost = [], atSeat = [], pause = (ms) => new Promise(r => setTimeout(r, ms)); await pause(zip ? 60 : 0);
   const H = box.SFNet.host("ABCD", { onMsg: (cid, m) => atHost.push(m) });
   const S = box.SFNet.join("ABCD", "c1", { onMsg: m => atSeat.push(m), onOpen() {}, onStatus() {} });
   last.emit("open"); last.conn.emit("open");
   const msgs = [{ t: "hi" }, { t: "state", s: "x".repeat(17000) }, { t: "state", s: '"\\'.repeat(30000) }, { t: "state", s: "\u4e2d".repeat(40000) }, { t: "state", s: "y".repeat(900000) }];
   msgs.forEach(m => S.send(m)); msgs.forEach(m => H.send("c1", m));
-  ok(refused === 0 && JSON.stringify(atHost) === JSON.stringify(msgs) && JSON.stringify(atSeat) === JSON.stringify(msgs), "big messages arrive whole both ways, under PeerJS's size limit"); }
+  const own = { t: "state", mine: ["usa:A3"] }, more = { view: "v".repeat(20000), draft: { n: 1 } }, want = msgs.concat([{ ...structuredClone(own), ...structuredClone(more) }, { t: "err", text: "after it" }]);
+  H.send("c1", own, more); more.draft.n = 2; H.send("c1", { t: "err", text: "after it" });
+  for (let i = 0; i < 200 && zip && atSeat.length < want.length; i++) await pause(10);
+  sent.push(bytes);
+  ok(refused === 0 && JSON.stringify(atHost) === JSON.stringify(msgs) && JSON.stringify(atSeat) === JSON.stringify(want), (zip ? "zipped, " : "") + "big messages arrive whole both ways, in order, under PeerJS's size limit"); }
+  ok(sent[1] < sent[0] / 10, "zipping really happened: " + sent.join(" bytes, then ")); }
 
 // Combat review (Captain Russell, 26 Dec 2026): Main Base 6, bombers move 4, and the talents and tankers that were weak
 {
@@ -2096,6 +2103,33 @@ for (const [s, foe, jets] of [["usa", "china", ["j20", "h6k"]], ["china", "usa",
     const before = seen(); g.buildings.push({ id: "rd", kind: "radar", side: s, place: b.id, x: b.x, y: b.y, alive: true }); const after = seen();
     ok(!before[near.id] && after[near.id] && !after[far.id], "a " + s + " Radar site sees a " + t + " 3 tiles away, and not at 4");
   }
+}
+
+// Full game review (Captain Russell, 1 Jan 2027): what about 200 matches of random orders turned up, and the odd cases
+{
+  // a ramp that finishes under an aircraft parks it (it stayed in the air over its own ramp, with no repair or reload)
+  for (const [s, t] of [["usa", "f35"], ["china", "j35"]]) {
+    const g = real({ seed: 21 }), b = g.bases[s === "usa" ? "usa-main" : "cn-main"], at = E.siteCells(g, s, "sqops")[0], u = g.units.find(q => q.side === s && q.type === t), crew = g.units.find(q => q.side === s && E.UNITS[q.type].eng);
+    Object.assign(crew, { x: at[0], y: at[1] }); Object.assign(u, { x: at[0], y: at[1], parked: false });
+    const r = E.resolve(g, { [s]: { units: { [crew.id]: { site: "sqops" } } } }).state, v = E.unitById(r, u.id);
+    ok(E.buildings(r, s, "sqops").length === 1 && E.fieldAt(r, s, at[0], at[1]) === b.id && v.alive && v.parked, "a ramp that opens under a " + t + " parks it");
+  }
+  // one aircraft to an open tile, whatever chain of moves is asked for: a stays, b is sent to a's tile, c to b's
+  { const g = E.newGame({ seed: 22 }), j = g.units.filter(u => u.side === "usa" && E.isAir(u)).slice(0, 4), spot = [[8, 5], [9, 5], [10, 5], [11, 5]]; j.forEach((u, i) => Object.assign(u, { x: spot[i][0], y: spot[i][1], parked: false }));
+    for (const order of [[0, 1, 2, 3], [3, 2, 1, 0], [2, 0, 3, 1]]) {
+      const units = {}; order.forEach(i => { if (i) units[j[i].id] = { to: spot[i - 1] }; });
+      const v = E.validate(g, "usa", { units }); ok(!Object.values(v.orders.units).some(o => o.to) && v.errors.length === 3 && v.errors.every(e => /already ends the day in that tile/.test(e)), "a line of aircraft behind one that stays put all stay put " + v.errors.join(" | ")); }
+    const go = E.validate(g, "usa", { units: { [j[3].id]: { to: spot[2] }, [j[2].id]: { to: spot[1] }, [j[1].id]: { to: spot[0] }, [j[0].id]: { to: [7, 5] } } });
+    ok(!go.errors.length && j.every(u => go.orders.units[u.id].to), "and they all move up when the first one does"); }
+  // an airlifter shot down takes its infantry along: both count
+  { let shot = null;
+    for (let sd = 1; sd < 60 && !shot; sd++) { const g = E.newGame({ seed: sd }), c = g.units.find(u => u.type === "c17"), q = pack(g, c), h = g.units.find(u => u.type === "hq9"); g.units = [c, q, h]; Object.assign(c, { x: 6, y: 5, parked: false, hp: 1 }); q.x = 6; q.y = 5; Object.assign(h, { x: 5, y: 5 });
+      const vp = g.vp.china, r = E.resolve(g, {}); if (!E.unitById(r.state, c.id).alive && r.events.some(e => e.k === "kill" && e.unit === c.id)) shot = { gone: !E.unitById(r.state, q.id).alive, pts: r.events.filter(e => e.k === "kill").reduce((n, e) => n + (e.vp || 0), 0), n: r.events.filter(e => e.k === "kill").length }; }
+    ok(shot && shot.gone && shot.n === 2 && shot.pts === Math.ceil(E.UNITS.c17.cost / 4) + Math.ceil(E.UNITS.garrison.cost / 4), "a C-17 shot down loses the infantry aboard, and both score " + JSON.stringify(shot)); }
+  // the last day: an island the enemy contests pays neither its 2 points nor the 8 at the end
+  { const last = foe => { const g = E.newGame({ seed: 23 }), isl = E.SCENARIO.islands.find(i => i.id === "center"), c = isl.cells[0]; g.turn = g.turns; g.units = []; E.addOutpost(g, "usa", c[0], c[1]); g.vp = { usa: 0, china: 0 };
+      if (foe) { const j = E.addUnit(g, "china", "j20", [c[0] - 1, c[1]]); j.parked = false; } const r = E.resolve(g, {}).state; return r.over && r.vp.usa; };
+    ok(last(false) === 10 && last(true) === 0, "a contested island pays nothing on the last day, its 8 points at the end included " + last(false) + " " + last(true)); }
 }
 
 console.log(`${pass} passed, ${fail} failed`);

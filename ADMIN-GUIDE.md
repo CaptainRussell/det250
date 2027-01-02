@@ -41,7 +41,8 @@ Fill in the parts in [brackets]. The Admin page has these with Copy buttons.
 | Documents and Policy | Each semester | "Start [Fall 2027] in Documents and Policy and add the attached OPLAN and Policy Packet, locked with the cadet password [password]. [Spring 2027] moves to the archive." / "Add OPORD Week [n] (attached)." / "Replace the Cadre Additional Duties Roster with the attached one." / "Replace the GMCA Local Wear Policy with the attached signed memo." Past semesters' OPLANs, Policy Packets and OPORDs stay on the Archive page by themselves; the duties roster and the wear policy are simply replaced. |
 | Hub cards and passwords | As needed | "Hide the [tool] card for now." / "Change the cadet password to [new] everywhere it is used. The current one is [old]." |
 | PFRA Calculator, Ribbon Rack Builder | Rarely, when the regulation changes | "DAFMAN 36-2905 has a new edition (attached). Update the PFRA Calculator." |
-| Storm Front, and Lessons (Financial Readiness, Cyberwarfare, Practicum Adventure, Spin the Wheel; cadre only) | Rarely | "In [tool], [describe the change]." |
+| Storm Front (the TO 4.3 wargame) | Rarely | "In Storm Front, [describe the change]. Read storm-front/NOTES.md first. If it changes a combat number, measure it on both maps before you open the pull request." / "AFROTCI 36-2011 Vol 1 has a new edition, attached. Check Storm Front's TO 4.3 text, packet and doctrine references against it, and fix what changed." (Nothing to update between matches: the White Cell prints the run sheet and sends out the packets from the Storm Front page.) |
+| Lessons (Financial Readiness, Cyberwarfare, Practicum Adventure, Spin the Wheel, the AFAS 3420 lessons; cadre only) | Rarely | "In [tool], [describe the change]." |
 
 ## Start of each semester (August and January)
 
@@ -250,4 +251,5 @@ The assistant knows all of this from `CLAUDE.md`; it is here for reference.
 | `org-chart/packages/`, `org-chart/locked/` | Proposed wing packages (public, or locked with the cadre password) |
 | `org-chart/photos/`, `whos-that-cadet/photos/` | Photos, named by each person's key |
 | `admin/vault.json` | The backup editor's GitHub key and the saved site passwords, locked with the admin password |
+| `storm-front/NOTES.md` | Storm Front's own notes: its rules, how it works and how to test it |
 | `CLAUDE.md` | Full technical notes for the whole site, and the rules the AI assistant follows |

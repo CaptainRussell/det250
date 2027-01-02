@@ -1,26 +1,36 @@
-/* Storm Front: the shared map and order panels, used by the one-screen test mode (test/), the White
-   Cell console (host/) and every seat's screen (play/), so all three draw the game the same way.
+/* Storm Front: the map, the left pane, the right tabs, the strip under the map and every window, shared by the one-screen
+   Test Game (test/), the White Cell console (host/), every seat's screen (play/) and practice mode (practice/), so they all
+   draw the game the same way. Notes by topic: NOTES.md.
 
-   SFUI.make(cfg) -> {drawMap(), drawPanel(), sel, pick, hl, clearPick()}
-   cfg.els        {map, panel, sel, cmd, log}: the map, Actions available, the selection box, the command bar's tabs,
-                  and the turn log (shown under the command bar's last tab)
-   cfg.state()    a game state: the whole game (test mode, host) or E.stateFromView(view) on a seat
-   cfg.view()     that side's view (fog), or null for the White Cell's whole truth
-   cfg.side()     "usa" | "china" | null
-   cfg.orders()   the side's orders being edited (the same shape as SFEngine.validate takes)
-   cfg.allOrders() optional, White Cell only: {usa, china} drafts, so the map shows both sides' planned moves
-   cfg.can(u)     may this screen order unit u
-   cfg.team       team order fields this screen may set: mainEffort, approve, sat, posture, repair, and the
-                  buy lists (buy for the A4/A7, buyA2, buyA3, buyMob: SFEngine.BUY_FIELD)
-   cfg.requests() purchase requests from the staff (seat screens), cfg.request(entry) to ask for one,
-   cfg.requestDone(id) once A4/A7 has bought or dismissed one (week 3)
-   cfg.locked()   true when orders can't change (committed, replay, game over)
-   cfg.changed(p) called after an edit with what changed: {units:{id:order|null}} or {team:{field:value}}
-   cfg.panelTop() / cfg.panelEnd() extra panel html; cfg.onPanel(act, el) for its buttons
-   cfg.panelOnly() html that replaces the whole panel (the planning screens), or null; cfg.mapClick(x, y) true when it took the tap
-   (drawing COAs); cfg.overlayExtra(cell) an extra svg over the map (COA arrows) (week 4)
-   cfg.events()   events to mark on the map (destroyed units)
-   cfg.picked     a unit id to start selected */
+   SFUI.make(cfg) -> {drawMap(), drawPanel(), sel, pick, hl, clearPick(), ...}
+   What the page gives it:
+   cfg.els          {map, panel, sel, cmd, log}: the map, the right panel, the left pane, the tabs, and the written log
+   cfg.state()      a game state: the whole game (test page, host) or E.stateFromView(view) on a seat. Nothing in here
+                    reads it straight: st() and view() below lay the morning over what hasn't played yet
+   cfg.view()       that side's view (fog), or null for the White Cell's whole truth
+   cfg.side()       "usa" | "china" | null
+   cfg.orders()     the side's orders being edited (the same shape as SFEngine.validate takes)
+   cfg.allOrders()  White Cell only: {usa, china} drafts, so the map shows both sides' planned moves
+   cfg.can(u)       may this screen order unit u
+   cfg.team         the team order fields this screen may set (SFEngine.SEATS lists each seat's)
+   cfg.seats()      the seats this screen plays, for the wording and for whose notes it shows; cfg.seatNote(id) a word after a
+                    seat's name; cfg.seatFace(side, id, px) who holds a seat; cfg.guideSeats() which Guide tabs are yours
+   cfg.autoApprove(by)  practice mode: stand in for an approver nobody plays
+   cfg.changed(p)   called after an edit with what changed: {units:{id:order|null}} or {team:{field:value}}
+   cfg.satShot(sd, at)  take the satellite photo (the host does it in a match)
+   cfg.locked()     true when orders can't change (a day playing, the game over); cfg.look() true while a staff may only look
+                    (before day 1), and cfg.lookNo() when it tries to order
+   cfg.events()     the last day's events
+   cfg.panelTop(), cfg.panelEnd()  extra html in the right panel; cfg.onPanel(act, el) its buttons
+   cfg.panelOnly()  html that replaces the whole panel, or null
+   cfg.mapNotes()   key notes for the strip under the map; cfg.focusNote() a line under the main efforts
+   cfg.logName()    the written log's tab name
+   cfg.mapClick(x, y)  true when the page took the click; cfg.overlayExtra(cell) an extra svg over the map (the COA's arrows)
+   cfg.coaCard(), cfg.coaOn(), cfg.coaOff()  the COA on the live map (plan.js); cfg.tree() the talent tree while planning
+   cfg.pin(x, y), cfg.pinSeat(), cfg.pinName()  drop a pin, and whose it is
+   cfg.after()      called after every redraw
+   cfg.picked       a unit id to start selected
+   cfg.request(entry), cfg.requests(), cfg.requestDone(id)  the older way to ask the A4/A7 for a purchase; no screen offers it now */
 (function (root) {
 "use strict";
 var E = root.SFEngine, U = E.UNITS, SC = E.SCENARIO, NAME = E.SIDE_NAME;
@@ -294,7 +304,8 @@ var GLOSSARY = [
   ["XP", "Fills the bar that gives research points: some every day, more for islands claimed and enemies destroyed."],
   ["Track and Target", "A radar plane follows an enemy unit. It stays in sight through tomorrow and attacks on it hit 15% better today."],
   ["Outpost", "A small base your engineer team builds. Aircraft park, refuel and are repaired there. On an island it also claims the island for your side. The enemy can destroy it."],
-  ["infantry", "Troops that protect an Outpost on an island and attack any enemy ashore. An airlifter lands them."],
+  ["infantry", "Troops that protect an Outpost on an island and attack any enemy next to them. They walk 1 tile a day; an airlifter takes them to an island or the enemy coast."],
+  ["contested", "Enemy infantry is ashore with none of yours, or an enemy fighter is next to the island with none of yours. The island gives nothing that day."],
   ["decoy", "A fake unit that looks real to the enemy until it is hit."]
 ];
 var STAT_DEF = {
@@ -422,7 +433,7 @@ function stats(d, bar) {
      that number does in one line under the grid */
   var k = s.some(function (q) { return q[0] === STAT_OPEN.k; }) ? STAT_OPEN.k : "";
   return '<div class="stiles">' + s.map(function (q) {
-    return '<button type="button" class="stile' + (String(q[2]).length > 4 ? " wide" : "") + '" data-k="' + q[0] + '" aria-pressed="' + String(q[0] === k) + '"><span class="sk">' + q[1] + '</span><b>' + q[2] + "</b></button>";
+    return '<button type="button" class="stile' + (String(q[2]).length > 4 || q[1].length + 1.2 * String(q[2]).length > 13.5 ? " wide" : "") + '" data-k="' + q[0] + '" aria-pressed="' + String(q[0] === k) + '"><span class="sk">' + q[1] + '</span><b>' + q[2] + "</b></button>";
   }).join("") + '<p class="sdef"' + (k ? "" : " hidden") + ">" + esc(k ? STAT_DEF[k] || "" : "") + "</p></div>";
 }
 /* your own unit's numbers with your talents in them, so the Numbers match what it does today */
@@ -650,11 +661,14 @@ function make(cfg) {
   var HEAD = null;
   function fitHead(lay, col, w, pad) {
     var tb = lay.parentNode.querySelector(".toolbar"), sw = tb && tb.querySelector(".scorewrap"); if (!sw || !tb.offsetWidth) return;
-    var both = sw.querySelectorAll(".sup").length > 1, rows = both ? 2 : 1, wide = innerWidth >= 1600;
+    var both = sw.querySelectorAll(".sup").length > 1, rows = both ? 2 : 1;
     var key = innerWidth + "x" + innerHeight + (both ? "b" : ""); if (lay.classList.contains("wide") && HEAD) return;
     var box = tb.getBoundingClientRect(), cb = col.getBoundingClientRect(), c = (cb.left + cb.right) / 2, l = box.left, r = box.right;
-    /* the widest the row gets at its normal size: every badge, spending waiting on the day's end, the longest main effort */
-    var need = both ? 470 : wide ? 790 : 690, stack = getComputedStyle(sw).position !== "absolute";
+    /* the widest the row gets at its normal size: every badge, spending waiting on the day's end, the longest main effort.
+       Smaller windows draw a slimmer row (style.css), and a row that still runs wider than this counts as it is, so it
+       never covers the day, the clock or your seat (full game review, 2 Jan 2027) */
+    var need = both ? 580 : innerWidth < 1200 ? 770 : innerWidth < 1500 ? 840 : 910, stack = getComputedStyle(sw).position !== "absolute";
+    if (!stack) need = Math.max(need, (sw.offsetWidth - 40) / (parseFloat(tb.style.getPropertyValue("--hz")) || 1) + 40);
     if (!stack) [].forEach.call(tb.children, function (k) {
       if (k === sw || !k.offsetWidth) return; var q = k.getBoundingClientRect();
       if (k.compareDocumentPosition(sw) & 4) l = Math.max(l, q.right); else r = Math.min(r, q.left);
@@ -667,7 +681,7 @@ function make(cfg) {
     a = Math.floor(a * 20) / 20;
     if (HEAD && HEAD.key === key && a >= HEAD.a && a < HEAD.a + .15) a = HEAD.a;
     HEAD = {key: key, a: a};
-    var half = need * a / 2, x = Math.max(l + 12 + half, Math.min(r - 12 - half, c));
+    var half = need * a / 2, x = need * a > full ? (l + r) / 2 : Math.max(l + 12 + half, Math.min(r - 12 - half, c));
     tb.style.setProperty("--hz", a); tb.style.setProperty("--hh", Math.ceil(44 * a * rows + 6 * (rows - 1)) + "px");
     tb.style.setProperty("--hcx", Math.round(x - box.left) + "px");
   }
@@ -707,7 +721,13 @@ function make(cfg) {
     requestAnimationFrame(fit); setTimeout(fit, 300);
   })();
   /* the state's own map (random maps): switch to it before anything reads the scenario */
-  function st() { var x = cfg.state(); if (x && E.useMap) E.useMap(x.map || null, x.perks || null, x.turns); return lateState(x); }
+  function st() { var x = cfg.state(); if (x && E.useMap) E.useMap(x.map || null, x.perks || null, x.turns); return stillOn(lateState(x)); }
+  /* the last day plays back like any other: the match reads as over only once it has (SFFX.ended) */
+  function stillOn(x) {
+    if (!x || !x.over || !root.SFFX || !SFFX.ended || SFFX.ended(true)) return x;
+    if (!ui.stillOf || ui.stillOf.x !== x) ui.stillOf = {x: x, s: Object.assign({}, x, {over: false})};
+    return ui.stillOf.s;
+  }
   function view() { return isrView(fogView(lateView(cfg.view()))); }
   /* No spoilers (Captain Russell, 24 Dec 2026: the results showed before their animations). While a day plays back,
      everything on screen reads the day as far as it has played: a unit about to be shot down is still in the strip, a
@@ -722,6 +742,8 @@ function make(cfg) {
     if (ui.nowKey != null && ui.nowKey !== k) { ui.before = ui.nowRaw && ui.nowRaw.turn <= x.turn ? ui.nowRaw : null; ui.beforeIsr = ui.isrOn; ui.beforeMark = (ui.markOn || []).filter(function (q) { return q.ok && !q.old; }); ui.late = null; }
     ui.nowKey = k; ui.nowRaw = x;
   }
+  /* an inject the White Cell releases during a day plays by itself, from the day as it stands now (1 Jan 2027) */
+  function released() { ui.before = ui.nowRaw || null; ui.beforeIsr = ui.isrOn; ui.beforeMark = (ui.markOn || []).filter(function (q) { return q.ok && !q.old; }); ui.late = null; }
   /* the events of this playback that haven't played yet, null outside a playback */
   function lateEvents() {
     if (!busyFx() || !ui.before) return null;
@@ -1134,6 +1156,13 @@ function make(cfg) {
     var found = us.filter(function (u) { return n.units.indexOf(u.id) >= 0; }).map(function (u) { return [u.x, u.y]; });
     return found.length ? {cells: found, origins: [], label: "SIGNALS INTELLIGENCE: MISSILES FOUND"} : null;
   }
+  /* on a phone the map is wider than the screen, so it opens on your own Main Base instead of its left edge (1 Jan 2027) */
+  function openOnBase(g, sd) {
+    var box = els.map.parentNode, b = sd && g.bases[Object.keys(g.bases).filter(function (k) { return g.bases[k].side === sd && g.bases[k].kind === "main"; })[0]]; if (!b || !box) return;
+    var k = sd + b.x + "," + b.y + E.mapKey(); if (ui._onBase === k || box.scrollWidth <= box.clientWidth + 4) return;
+    var c = els.map.querySelector('.cell[data-x="' + b.x + '"][data-y="' + b.y + '"]'); if (!c) return;
+    ui._onBase = k; box.scrollLeft += c.getBoundingClientRect().left + c.offsetWidth / 2 - box.getBoundingClientRect().left - box.clientWidth / 2;
+  }
   function drawMap() {
     if (!ui._open && els.map && root.SFFX && root.SFFX.onOpen) {
       ui._open = true;
@@ -1159,7 +1188,7 @@ function make(cfg) {
     var et = ui.pick === "site" && sd && O() ? unit(ui.sel) : null;
     if (et && mine(et)) pickable = siteSpots(et, ui.siteK);
     /* while the day plays back the storm stays where it was that day */
-    var fxWas = injectWait() || (lateEvents() || []).some(function (e) { return e.storm; }), fxDay = g.turn - (fxWas ? 1 : 0), fx = {}, effs = (fxWas && ui.before.effects || (v ? v.effects : g.effects) || []).filter(function (q) { return fxDay >= q.from && fxDay <= q.to; });
+    var fxWas = injectWait() || (lateEvents() || []).some(function (e) { return e.storm; }), fxDay = fxWas && ui.before ? ui.before.turn : g.turn, fx = {}, effs = (fxWas && ui.before.effects || (v ? v.effects : g.effects) || []).filter(function (q) { return fxDay >= q.from && fxDay <= q.to; });
     function fxAdd(x, y, c, t) { var k = x + "," + y; (fx[k] = fx[k] || {c: [], t: []}); if (fx[k].c.indexOf(c) < 0) { fx[k].c.push(c); fx[k].t.push(t); } }
     /* the injects that sit on the map (Captain Russell, 25 Dec 2026): the typhoon with its whole path, a day tag on each
        part of it, fog or fishing boats over all the water, and the spotlight's island */
@@ -1167,7 +1196,7 @@ function make(cfg) {
     function fxLab(k, name, c, edge) { var m = E.hexMid(c[0], c[1]); fxLabs += '<span class="fxname ' + k + (edge ? " " + edge : "") + '" style="--ix:' + m[0] + ";--iy:" + m[1] + '">' + name + "</span>"; }
     var overSea = function (cls, tip) { for (var sx = 0; sx < SC.w; sx++) for (var sy = 0; sy < SC.h; sy++) if (E.seaCell(sx, sy)) fxAdd(sx, sy, cls, tip); };
     effs.forEach(function (q) {
-      if (q.k === "typhoon") for (var td = q.to; td >= fxDay; td--) {   /* today last, so its tag is on top */
+      if (q.k === "typhoon") for (var td = Math.min(q.to, g.turns || q.to); td >= fxDay; td--) {   /* today last, so its tag is on top; never a day the match won't have */
         var ta = E.effectArea(q, td), now0 = td === fxDay;
         E.zoneCells(ta).forEach(function (c) { fxAdd(c[0], c[1], now0 ? "storm" : "stormnext", now0 ? "Typhoon today: an aircraft that ends the day here is lost" : "Typhoon on day " + td); });
         fxLab("typhoon" + (now0 ? "" : " next"), now0 ? "Typhoon" : "Day " + td, [ta[0], ta[1]]);
@@ -1332,10 +1361,11 @@ function make(cfg) {
     if (meEl) { var meH = mfo && !st().over ? '<button type="button" class="mebadge' + (mlk ? "" : " pend") + (ui.meTop ? " on" : "") + '">' + img(focusArt(mfo, cfg.side()), "", "") + "<span><small>Main effort</small><b>" + esc(mfo.name) + "</b></span></button>" : ""; if (meEl.innerHTML !== meH) meEl.innerHTML = meH;
       /* a click on it explains the main effort in the selection box at the left (Captain Russell, 20 Dec 2026) */
       if (!meEl._wired) { meEl._wired = true; meEl.addEventListener("click", function () { var f = O() && O().mainEffort; if (!f) return; var was = ui.meTop && ui.fview === f; only(was ? "" : "focus"); if (!was) { ui.fview = f; ui.meTop = true; if (els.sel) ui.mePick = true; } redraw(); }); } }
-    var wfl = !sd ? '<div class="wflags" aria-hidden="true">' + E.SIDES.map(function (q) { var p = flagClear(q, Object.keys(g.bases || {}).map(function (id) { return g.bases[id]; }).filter(function (b) { return b.side === q; }).concat(E.allBuildings(g, q)).map(function (b) { return [b.x, b.y]; }));
+    var wfl = !sd ? '<div class="wflags" aria-hidden="true">' + E.SIDES.map(function (q) { var p = flagClear(q, Object.keys(g.bases || {}).map(function (id) { return g.bases[id]; }).filter(function (b) { return b.side === q; }).concat(E.allBuildings(g, q)).map(function (b) { return [b.x, b.y, b.kind === "main"]; }));
       return '<span class="wflag ' + q + '" style="--ix:' + p[0].toFixed(3) + ";--iy:" + p[1].toFixed(3) + '">' + img(flagArt(q), "", "") + "<b>" + esc(NAME[q]) + "</b></span>"; }).join("") + "</div>" : "";
     els.map.innerHTML = terrainSvg() + html + coordFrame() + wfl + '<div class="cls" aria-hidden="true">' + tops + '</div><div class="inames" aria-hidden="true">' + seaLabel() + inames + fxLabs + "</div>" + (cfg.overlayExtra ? cfg.overlayExtra(CELL) : "") + overlay() + plans();
     coordShow();
+    if (root.innerWidth < 1000) openOnBase(g, sd);
     if (busyFx() && SFFX.restack) SFFX.restack();   /* a stack count leaves out a unit still on its way */
     flyPlans();
   }
@@ -1948,8 +1978,9 @@ function make(cfg) {
       '<div class="bunits">' + list.map(function (u) {
         var d = U[u.type], o = O() && O().units[u.id], own = sd && u.side === sd, looks = own ? lookOf(u) : u.type, tk = trkIn(u);
         var state = !own ? (sd ? "Enemy" : NAME[u.side]) : !mine(u) ? (d.seat ? SEAT_NAME[E.seatOf(u)] || d.seat : "") : busySay(u) || (o && Object.keys(o).length ? "Has orders" : "No orders yet");
+        var nm = (own || !sd ? "" : NAME[u.side] + " ") + (u.label || d.short), jb = looks !== u.type && U[looks] ? U[looks].name : JOB[u.type] || d.name;
         return cpOpen(u, looks, tk) +
-          '<span class="cp-t"><b>' + esc((own || !sd ? "" : NAME[u.side] + " ") + (u.label || d.short)) + " <small>" + esc(U[looks] ? U[looks].name : d.name) + "</small></b><small class=\"cp-s" + (own && mine(u) && !nothingToDo(u) && !(o && Object.keys(o).length) ? " todo" : "") + '">' + esc(state + (u.parked && !E.damaged(u) ? " · on the ramp" : "")) + "</small></span>" + (tk ? tk.tag : "") + "</button>";
+          '<span class="cp-t"><b>' + esc(nm) + (nm.indexOf(jb) < 0 ? " <small>" + esc(jb) + "</small>" : "") + "</b><small class=\"cp-s" + (own && mine(u) && !nothingToDo(u) && !(o && Object.keys(o).length) ? " todo" : "") + '">' + esc(state + (u.parked && !E.damaged(u) ? " · on the ramp" : "")) + "</small></span>" + (tk ? tk.tag : "") + "</button>";
       }).join("") + "</div>" + groundCard(c, true) +
       '<div class="bdrow"><button type="button" class="lnk" data-act="baseclose">Close</button></div></section>';
   }
@@ -2064,8 +2095,9 @@ function make(cfg) {
     drawNotes(notes);
     drawStrip(sd && O() ? sd : null);
     h += injectCard(sd, "now");
-    var cmdH = sd && O() ? cmdArea(sd, sel) : hasLog() ? tabsHtml([["log", logName()]], "log") : "";
-    if (!(sd && O())) ui.tabNow = hasLog() ? "log" : "acts";
+    /* a screen that only watches (White Cell, View as) keeps the written log a tab beside the panel, never in its place */
+    if (!(sd && O())) ui.tabNow = hasLog() && (!merged() || ui.ctab === "log") ? "log" : "acts";
+    var cmdH = sd && O() ? cmdArea(sd, sel) : hasLog() ? tabsHtml((merged() ? [["acts", "Match"]] : []).concat([["log", logName()]]), ui.tabNow) : "";
     /* a picked build tile explains itself in the selection box (Captain Russell, 13 Dec 2026) */
     var buyOn = sd && O() && ui.tabNow === "build" && ui.buy && ui.buy.item;
     var focusOn = sd && O() && (ui.tabNow === "focus" || ui.meTop) && ui.fview;
@@ -2139,13 +2171,16 @@ function make(cfg) {
     if (!sd || !O() || !(canBuyAny() || askable() || canTeam("learn"))) return "";
     var V = E.validate(st(), sd, O()), left = (st().supply[sd] || 0) - V.spend;
     var ready = shownCatalog(sd).filter(function (c) { return !c.locked && c.cost <= left && E.arrivalsFor(st(), sd, c.item.slice(5)).some(function (b) { return E.makeLeft(st(), sd, c.item.slice(5), b, O()) > 0; }); }).length;
-    return acard({art: img(itemArt("bld:sqops", sd), "", ""), title: "Force Development", act: "fdopen", on: !!(tt && tt.open && tt.tab !== "tree"),
+    return acard({art: img(itemArt("bld:sqops", sd), "", ""), title: "Force Development", act: "fdopen", on: !!(tt && tt.open && tt.tab !== "tree" && tt.tab !== "site"),
       status: '<span class="fdl">' + amt(left) + (ready ? "<span>" + ready + " available</span>" : "") + "</span>"});
   }
   function hintCard(sd, inner) {
     if (inner) return '<div class="hintc in"><p class="hint-mouse"><b>Left click</b> a unit to select it. ' + (look() ? "Orders open on day 1." : "<b>Right click</b> to move or attack.") + '</p>' +
       '<p class="hint-touch"><b>Tap</b> a unit, then <b>tap</b> where it goes.</p>' +
       '<p class="keys"><kbd>N</kbd> next unit <kbd>H</kbd> hold <kbd>Del</kbd> clear <kbd>Esc</kbd> cancel <kbd>F</kbd> Force Development <kbd>M</kbd> Modernization <kbd>P</kbd> pin</p></div>';
+    if (!look() && st().over) return '<section class="card hintc"><p class="hint-mouse">The game is over, so there are no more orders. <b>Left click</b> a unit to read it.</p>' +
+      '<p class="hint-touch">The game is over, so there are no more orders. <b>Tap</b> a unit to read it.</p>' +
+      (sd ? '<p class="note">Point at any tile to read it. Click it to keep it here.</p>' : "") + "</section>";
     return '<section class="card hintc"><p class="hint-mouse"><b>Left click</b> a unit to select it. ' + (look() ? "Orders open on day 1." : "<b>Right click</b> to move or attack.") + '</p>' +
       '<p class="hint-touch"><b>Tap</b> a unit to select it, then <b>tap</b> where it should go or what it should hit.</p>' +
       '<p class="keys"><kbd>N</kbd> next unit <kbd>H</kbd> hold <kbd>Del</kbd> clear orders <kbd>Esc</kbd> cancel</p>' +
@@ -2178,7 +2213,7 @@ function make(cfg) {
       if (!g.over && held.length) h += list("Islands you have claimed", held.map(function (i) { return row(i.name, "+" + E.islandVp(i, g) + " a day"); }));
       var ks = Object.keys(U).filter(function (t) { return U[t].cost && U[t].kind !== "decoy"; }).map(E.killPts);
       h += list("How they change", [
-        row("Each island, every day", "+" + K.island + (perk("capital") ? " (capital +" + K.capital + ")" : "")),
+        row("Each island, every day", "+" + K.island + (perk("capital") ? " (capital +" + K.capital + ")" : ""), "A contested island pays nothing, on the last day too"),
         row("Each island at the end", "+" + K.end),
         row("Destroy an enemy unit", "+" + Math.min.apply(null, ks) + " to +" + Math.max.apply(null, ks)),
         row("Destroy an enemy building", "+" + K.building),
@@ -2196,7 +2231,7 @@ function make(cfg) {
         row("Each island you claim", "+" + SC.income.island + " a day" + (perk("port") ? " (port +" + (SC.income.island + 2) + ")" : "")),
         perk("stockpile") ? row("First to claim the stockpile island", "+6") : "",
         row(F.logistics + " main effort", "+4"),
-        s === "china" ? row("War reserves talent", "your base can build a second depot") : ""]);
+        s === "china" ? row("War reserves talent", "a second depot") : ""]);
       h += list("How you spend it", [row("Buildings", "A4/A7 approves"), row("Everything else", "JFACC approves")]).replace(/class="up"/g, "");
     } else {
       var X = E.XP, bx = E.xpOf(g, s);
@@ -2227,7 +2262,7 @@ function make(cfg) {
       .filter(function (u) { return u.x === b.x && u.y === b.y; });
     var main = b.kind === "main", art = "base-" + (main ? "main" : "op") + "-" + b.side + ".webp";
     var h = '<section class="card ucard sel bdet basec ' + b.side + '"><div class="uhead"><span class="uthumb">' + img(art, "", (main ? "Main Base" : "Outpost")) + "</span>" +
-      '<div class="uht"><b>' + esc(b.name) + "</b><small>" + esc(main ? "Main Base" : "Outpost") + " · " + esc(NAME[b.side]) + "</small><small" + (bv.out || bv.runway === "cratered" ? ' class="todo"' : "") + ">" +
+      '<div class="uht"><b>' + esc(b.name) + "</b><small" + (bv.out || bv.runway === "cratered" ? ' class="todo"' : "") + ">" +
       (bv.out ? "Destroyed" : bv.runway === "cratered" ? "Runway cratered: no launches or landings" : bv.runway === "unknown" ? "Runway: not seen" : "Runway open") + "</small></div></div>";
     var bmax = baseMax(b), K = E.SCORE;
     if (!bv.out) h += '<div class="bhealth"><span>Hit points</span><i class="bhp big"><i style="width:' + Math.round(100 * (bv.hp == null ? bmax : bv.hp) / bmax) + '%"></i></i><b>' + (bv.hp == null ? "?" : bv.hp) + " of " + bmax + "</b></div>";
@@ -2377,7 +2412,7 @@ function make(cfg) {
     if (gt === "hills") notes.push("High ground: sees 1 farther" + (d.sam ? " and shoots 1 farther" : "") + ".");
     if (gt === "jungle") notes.push("Jungle: hidden except from the next tile.");
     if (d.kind === "decoy" && u.looks) notes.push(u.exposed ? "The enemy knows it's a decoy." : "The enemy sees " + (/^[FH]/.test(U[u.looks].short) ? "an " : "a ") + U[u.looks].short + ".");
-    if (u.type === "garrison" && !u.aboard && waitsLift(u)) notes.push("Waiting for an airlifter.");
+    if (u.type === "garrison" && !u.aboard && waitsLift(u)) notes.push("Waiting for an airlifter. It can also walk 1 tile a day.");
     if (u.rest === g.turn) notes.push("Sitting out today after a surge sortie.");
     if (notes.length) h += '<p class="note">' + notes.map(esc).join(" ") + "</p>";
     /* a damaged squadron flies home on its own (Captain Russell, 21 Dec 2026, gameplay review) */
@@ -2730,10 +2765,10 @@ function make(cfg) {
   function injectList() { var v = view(); return (v ? v.injects : st().injects) || []; }
   function injectKey(i) { return i.turn + ":" + i.k + ":" + i.to; }
   function injectCard(sd, part) {
-    var g = st(), now = part === "now", day = g.turn - (injectWait() ? 1 : 0);
+    var g = st(), now = part === "now", wait = injectWait(), day = wait ? ui.before.turn : g.turn;   /* a card that hasn't played yet doesn't show here either */
     /* one that lasts more than a day stays on the list until it ends; the World spotlight has its tag on the island instead */
     var running = function (i) { return i.k !== "spotlight" && (g.effects || []).some(function (q) { return q.k === i.k && q.from === i.turn && q.to >= day; }); };
-    var list = injectList().filter(function (i) { return i.turn <= day && (i.turn === day || running(i)) === now; });
+    var list = (wait ? ui.before.injects || [] : injectList()).filter(function (i) { return i.turn <= day && (i.turn === day || running(i)) === now; });
     if (!now) list = list.slice(-2).reverse();
     if (!list.length) return "";
     var btn = function (i, cls, inner) {
@@ -2869,7 +2904,7 @@ function make(cfg) {
         text: "Each radar plane follows " + (each > 1 ? each + " enemy units" : "one enemy unit") + " a day. " + (each > 1 ? "They stay" : "It stays") + " in sight through tomorrow, and attacks on " + (each > 1 ? "them" : "it") + " hit 15% better today.",
         body: ma.map(function (id) { var mok = E.markOk(O(), id); return '<div class="aimrow satrow"><span class="aimst">' + esc(nameOf(id)) + '</span><span class="tag ' + (mok ? "go" : "wait") + '">' + (mok ? "✓ Approved" : "Awaiting JFACC") + "</span>" + (cm && !mok ? '<button type="button" class="lnk" data-act="markclear" data-val="' + esc(id) + '">Clear</button>' : "") + "</div>"; }).join("") +
           (cm ? fs.length ? '<div class="aimrow satrow"><span class="aimst">' + (some ? "Pick one of the units in that tile" : CLK() + " it on the map, or pick here:") + '</span></div><div class="bunits trk tiles">' + fs.map(function (u) {
-            return '<button type="button" class="cp-row ' + u.side + (some && here(u) ? " urgent" : "") + '" data-act="track" data-val="' + esc(u.id) + '">' + thumb(u.type, u.side) + '<span class="cp-t"><b>' + esc(u.label || U[u.type].short) + '</b><small class="cp-s">' + esc(E.placeOf(u.x, u.y)) + "</small></span></button>"; }).join("") + "</div>"
+            return '<button type="button" class="cp-row ' + u.side + (some && here(u) ? " urgent" : "") + '" data-act="track" data-val="' + esc(u.id) + '">' + thumb(u.type, u.side) + '<span class="cp-t"><b' + ((u.label || U[u.type].short).length > 8 ? ' class="lng"' : "") + ">" + esc(u.label || U[u.type].short) + '</b><small class="cp-s">Tile ' + esc(E.coord(u.x, u.y)) + "</small></span></button>"; }).join("") + "</div>"
             : ma.length ? "" : '<p class="sub">No enemy in sight within ' + E.TRACK_R + " tiles of a radar plane.</p>"
             : canTeam("mark") && !lk && !ma.length ? '<p class="sub">' + (dr.length ? "It can track again once it is repaired." : "Buy a radar plane in Force Development.") + "</p>" : "")});
     }
@@ -2919,8 +2954,8 @@ function make(cfg) {
     if (unitCards) {
       h += '<p class="agh"><span>Your units</span><small>' + (lk ? "" : idle.length ? idle.length + " without orders" : "every unit has orders") + "</small></p>";
       h += '<div class="ucards">' + mineU.map(function (u) {
-        var d = U[u.type], bits = ordBits(u), pend = false, none = !(O().units[u.id] && Object.keys(O().units[u.id]).length), ai = offMap(u) ? aiOf(u) : null, noTxt = "No orders";
-        if (ai) { none = !ai.done; if (none) noTxt = "No photo yet"; bits = [String(ai.card != null ? ai.card : ai.status).replace(/<[^>]*>/g, "")]; if (ai.card === "") none = true; else if (ai.card === "Pending approval") { none = false; pend = true; } }
+        var d = U[u.type], bits = ordBits(u), pend = false, none = !(O().units[u.id] && Object.keys(O().units[u.id]).length), ai = offMap(u) ? aiOf(u) : null, noTxt = g.over ? "&nbsp;" : "No orders";
+        if (ai) { none = !ai.done; if (none && !g.over) noTxt = "No photo yet"; bits = [String(ai.card != null ? ai.card : ai.status).replace(/<[^>]*>/g, "")]; if (ai.card === "") none = true; else if (ai.card === "Pending approval") { none = false; pend = true; } }
         if (E.damaged(u)) { none = false; bits = [u.parked ? "Parked for repair" : "Heading home for repair"]; }
         if (u.aboard) { var cr = unit(u.aboard); none = false; bits = ["Aboard " + (cr ? cr.label : "airlift")]; }
         else if (u.work) { none = false; bits = [workSay(u)]; }
@@ -2938,7 +2973,8 @@ function make(cfg) {
           '<b><span class="uic">' + icon(lookOf(u), sd) + "</span>" + esc(u.label) + "</b><small>" + (samWait ? "Lock in its posture" : dcWait ? "Lock in its look" : cgWait ? "Lock in its cargo" : none ? (u.rest === g.turn ? "Sitting out today" : noTxt) : esc(bits.join(", ") || "Orders set")) + "</small></button>";
       }).join("") + "</div>";
     }
-    if (has("mainEffort")) { var fo = E.focusOf(o.mainEffort);
+    /* once the match is over only what can still be read stays: nothing left to pick, track or approve (2 Jan 2027) */
+    if (has("mainEffort") && !g.over) { var fo = E.focusOf(o.mainEffort);
       cards.push(acard({art: img(fo ? focusArt(fo, cfg.side()) : "br-coa" + (cfg.side() === "china" ? "-china" : ""), "", ""), title: "Main effort", act: "mepick", on: !!ui.mePick, done: !!fo && !!o.meLock, todo: !(fo && o.meLock) && !lk, urgent: !(fo && o.meLock) && !lk && canTeam("mainEffort"),
         status: fo ? esc(fo.name) + (o.meLock ? ", locked in" : ": lock it in") : "Pick one and lock it in"})); }
     /* Modernization: the side's talent tree, its own card right under Force Development (Captain Russell, 25 Dec 2026).
@@ -2949,7 +2985,7 @@ function make(cfg) {
     var fdc = fdCard(sd); if (fdc) cards.unshift(fdc);
     /* The rest pick into the selection box, where their options live (Captain Russell, 13 Dec 2026). A screen
        without a selection box (the White Cell console) keeps the options on the card. */
-    actionItems(sd).forEach(function (q) {
+    if (!g.over) actionItems(sd).forEach(function (q) {
       /* The Satellite card shows no line under the title; the gold glow says when they wait (Captain Russell, 14 Dec 2026). */
       var qs = q.k === "sat" ? "" : q.status;
       if (q.k === "sat" && unitCards && mineU.some(function (u) { var a = offMap(u) && aiOf(u); return a && a.k === q.k; })) return;   /* it is a unit card above */
@@ -3227,7 +3263,7 @@ function make(cfg) {
       if (d.eng && !u.aboard && !u.work && !Object.keys((O().units || {})[u.id] || {}).length && (b = E.hurtAt(g, u.side, u.x, u.y)) && E.baseHurt(b) && !E.fixWhy(g, u.side, u, O())) return "can repair " + (b.name || "the " + B[b.kind].name);
       return ""; };
     /* a screen with no units of its own (the JFACC) shows them all at full strength */
-    var some = myUnits().length > 0, now = Date.now(), turn = st().turn, hold = stripHold(sd), n = {units: 0, blds: 0}, open = 0;
+    var fin = !!st().over, some = !fin && myUnits().length > 0, now = Date.now(), turn = st().turn, hold = stripHold(sd), n = {units: 0, blds: 0}, open = 0;
     var bySeat = E.SEATS.map(function (s) {
       var by = {}; seatUnits(sd, s.id).forEach(function (u) { if (hold.unit(u)) return; n.units++; (by[u.type] = by[u.type] || []).push(uState(u)); });
       return {name: s.name.split(" /")[0], by: by};
@@ -3254,7 +3290,7 @@ function make(cfg) {
     var tile = function (key, cls, attrs, label, art, mark, name, why) { return {k: key, h: '<button type="button" class="fst' + cls + (name.length > 7 ? " lng" : "") + '"' + attrs + ' aria-label="' + esc(label) + '"' + (why ? ' title="' + esc(why) + '"' : "") + '><span class="fsp">' + art + mark + "</span><b>" + esc(name) + "</b></button>"}; };
     /* where a unit stands today: wt what it waits on, no why it can't act, has its orders are set */
     function uState(u) {
-      var my = ctl(u) === "mine", wt = my ? waits(u) : "", no = my && !wt ? blockedWhy(u) : "", has = my && !wt && !no && ordered(u);
+      var my = !fin && ctl(u) === "mine", wt = my ? waits(u) : "", no = my && !wt ? blockedWhy(u) : "", has = my && !wt && !no && ordered(u);
       return {u: u, my: my, wt: wt, no: no, has: has, say: u.label + (u.x != null ? ", " + sec([u.x, u.y]) : "") + (my ? wt ? ": " + wt : no ? ": " + no : u.aboard ? ": aboard " + ((unit(u.aboard) || {}).label || "an airlifter") : u.work ? ": " + workSay(u).toLowerCase() : E.damaged(u) ? ": heading home for repair" : has ? ": orders set" : waitsLift(u) ? ": waiting for airlift" : ": no orders yet" : "")};
     }
     /* one unit, or a slot of several: it glows while any of them waits, and gets its check once every one is done */
@@ -3277,7 +3313,7 @@ function make(cfg) {
       : bySeat.map(function (s) {
         var ts = Object.keys(s.by), yours = ts.some(function (t) { return s.by[t].some(function (q) { return q.my; }); });
         if (sub) return s.by[sub] ? group(s.name + " · " + typeName(sub), yours, s.by[sub].map(function (q) { return uTile(q.u.id, [q], q.u.label); })) : null;
-        return ts.length ? group(s.name, yours, ts.map(function (t) { return uTile("t:" + t, s.by[t], typeName(t)); })) : null;
+        return ts.length ? group(s.name, yours, ts.map(function (t) { return uTile("t:" + t, s.by[t], U[t].slot || typeName(t)); })) : null;
       }).filter(Boolean);
     var T = F.tabs[seen1] = F.tabs[seen1] || {}; groups = tileFx(T, groups);
     clearTimeout(ui.fsT); if (T.next) ui.fsT = setTimeout(function () { stripTick(); }, T.next);
@@ -3442,7 +3478,7 @@ function make(cfg) {
       O().mainEffort = val || null; changedTeam("mainEffort"); return redraw();
     }
     if (act === "fdopen") { ttToggle(!(tt.open && ttDock() && tt.tab !== "tree"), null, "buy"); return; }
-    if (act === "inject") { var iw = ui.inj === val; ui.pick = null; only("inj"); ui.inj = iw ? null : val; return redraw(); }
+    if (act === "inject" && val) { var iw = ui.inj === val; ui.pick = null; only("inj"); ui.inj = iw ? null : val; return redraw(); }   /* with no card named it is the White Cell's Release button, which the page answers */
     if (act === "apick") { var was = ui.act === val; only("act"); ui.act = was ? null : val;
       if (ui.act === "mark" && canTrack() && tracksLeft() > 0 && !look() && view().enemies.some(canAdd)) ui.pick = "mark";   /* a track to spare: straight to the map */
       return redraw(); }
@@ -3565,12 +3601,12 @@ function make(cfg) {
   /* On the desktop game screen the window covers only the map, and the picked item is explained in the selection box at
      the left like everything else (Captain Russell, 22 Dec 2026). In the planning room, on the White Cell console and on
      a phone it is still a pop-up with its own detail pane, since the selection box isn't on screen there.
-     Force Development (Captain Russell, 19 Dec 2026; first called the Tech tree): every building, unit and research item in one pop-up over the map, and
-     the one window where they are bought. Three columns (Buildings, Units, Research) with one row per starting
-     building, so each row reads left to right as the progression: the building, then the units and research it
-     unlocks. A tap picks a tile, outlines what it needs and what it unlocks (dashed gold), and the detail box explains it with its
-     Add to the buy list, Research it or Request button. Opened by its action card or the F key (T too).
-     The Build and Research tabs were removed: this is the one place to buy. */
+     Force Development (Captain Russell, 19 Dec 2026; first called the Tech tree): every building and unit in one window over
+     the map, one row per seat's building: the buildings at the left, the units each one makes at the right. Units are
+     asked for here or on their building's own card; engineers put up the buildings (27 Dec 2026), so a building's tile only
+     shows its card. A tap picks a tile, outlines what it needs and what it unlocks (dashed gold), and the detail box
+     explains it. Opened by its action card or the F key (T too). The same window shows Modernization (tt.tab "tree") and
+     the engineers' Build window (tt.tab "site"). */
   var tt = {open: false, side: null, pick: null, el: null, btn: null};
   var TT_ROOTS = ["main", "amh", "isr", "sqops", "adsite"];   /* the Main Base, then DIRMOBFOR, A2, A3, A4/A7 (27 Dec 2026) */
   /* the column heads: name, approver, picture (the old munitions resupply and surge sortie photos, 19 Dec 2026) */
@@ -3675,13 +3711,15 @@ function make(cfg) {
       '<p class="blk2">Opens up</p><p class="tdtx">' + esc(cat.filter(ofMain).map(function (q) { return q.name; }).join(", ")) + "</p>" +
       (!hov && ttDock() && !ttLook() ? '<p class="tdnote"><button type="button" class="btn sm go" data-act="ttgo" data-val="main">Open it</button></p>' : "") + "</div>";
   }
+  /* on the last day a purchase arrives after the match is over, so both windows say it (full game review, 2 Jan 2027) */
+  function lastDay() { var g = st(); return !g.over && g.turn >= g.turns; }
   function ttDraw() {
     if (!tt.open || !tt.el) return;
     tt.el.classList.toggle("site", tt.tab === "site");
     if (tt.tab === "site") {
       var bs = ttSide(), bu = unit(tt.unit); if (!bu) return;
       tt.el.setAttribute("aria-label", "Build");
-      tt.el.innerHTML = ecx('<div class="tthead"><span class="tti">' + HAMMER + "</span><b>Build</b>" + '<span class="ttleft"><span>' + amt(ttLeft(bs).sup) + '<small>supply left</small></span></span><button type="button" class="ttx" data-act="ttclose" aria-label="Close Build" title="Esc">×</button></div><div class="ttmain"><div class="ttbody">' + buildTiles(bu, bs) + "</div></div>");
+      tt.el.innerHTML = ecx('<div class="tthead"><span class="tti">' + HAMMER + "</span><b>Build</b>" + (lastDay() ? '<span class="ttsub">Last day: ' + (E.has(st(), bs, "rapidbase") ? "only an Outpost still pays" : "nothing built now opens in time") + ".</span>" : "") + '<span class="ttleft"><span>' + amt(ttLeft(bs).sup) + '<small>supply left</small></span></span><button type="button" class="ttx" data-act="ttclose" aria-label="Close Build" title="Esc">×</button></div><div class="ttmain"><div class="ttbody">' + buildTiles(bu, bs) + "</div></div>");
       return;
     }
     var sd = ttSide(), cat = E.catalog(st(), sd), left = ttLeft(sd), rel = ttRel(cat);
@@ -3703,7 +3741,7 @@ function make(cfg) {
     var tree = tt.tab === "tree", tsd = trSide(), own = !tt.foe || !cfg.side(), pk = tree && own ? E.perkInfo(E.perkOf(st(), tsd)) : null, ttl = tree ? "Modernization" : "Force Development";
     tt.el.setAttribute("aria-label", ttl);
     var h = '<div class="tthead"><span class="tti">' + (tree ? MOD_SVG : TREE_SVG) + "</span><b>" + ttl + "</b>" +
-      (ttLook() && !tree ? '<span class="ttsub">Look only until day 1.</span>' : "") +
+      (tree ? "" : lastDay() ? '<span class="ttsub">Last day: a unit made now arrives too late.</span>' : ttLook() ? '<span class="ttsub">Look only until day 1.</span>' : "") +
       (tree && cfg.side() ? '<span class="seg ttsw">' + [false, true].map(function (f) { return '<button type="button" class="' + (!!tt.foe === f ? "on" : "") + '" data-act="ttfoe" data-val="' + (f ? 1 : "") + '">' + (f ? "Enemy" : "You") + "</button>"; }).join("") + "</span>" : "") +
       (tree && own ? modXp(trSt(), tsd) : "") +
       /* the perk sits here since the Traits tab went (Captain Russell, 25 Dec 2026) */
@@ -3862,6 +3900,7 @@ function make(cfg) {
   ui.drawMap = drawMap; ui.drawPanel = drawPanel; ui.redraw = redraw;
   /* a team order set from outside the panel  */
   ui.setTeam = function (f, v) { if (!canTeam(f)) return false; O()[f] = v; changedTeam(f); redraw(); return true; };
+  ui.released = released;
   ui.showLog = function () { if (hasLog()) { ui.ctab = "log"; drawPanel(); } };
   ui.highlight = function (at) { ui.hl = at; drawMap(); };
   ui.command = command; ui.commandAt = function (id, x, y, moveOnly) { var u = unit(id); return u ? commandAt(u, x, y, moveOnly) : null; };
@@ -3906,19 +3945,23 @@ function flagSpot(side) {
   var ix = 1.05, iy = .95, t = Math.min(dx ? (W / 2 - ix) / Math.abs(dx) : 1e9, dy ? (H / 2 - iy) / Math.abs(dy) : 1e9);
   return (FLAG_AT[k] = [mx + dx * t, my + dy * t, dx, dy]);
 }
-/* the same spot slid along the map edge away from the side's own bases, so the flag never covers a base or a building */
+/* the spot on a side's home land that is clear of its bases and buildings, as near the map's edge as it can be. It keeps
+   farther from the Main Base, where the engineers will build (full game review, 2 Jan 2027) */
 function flagClear(side, bases) {
-  var f = flagSpot(side), E = SFEngine, W = E.mapW(), H = E.mapH(), L = Math.sqrt(f[2] * f[2] + f[3] * f[3]) || 1, px = -f[3] / L, py = f[2] / L;
-  var pts = (bases || []).map(function (b) { return E.hexMid(b[0], b[1]); }), best = f, bs = -1;
-  for (var k = 0; k <= 16; k++) [1, -1].forEach(function (sg) {
-    var q = [f[0] + px * sg * k * .5, f[1] + py * sg * k * .5];
-    if (q[0] < 1 || q[0] > W - 1 || q[1] < .9 || q[1] > H - .9) return;
-    var d = pts.length ? Math.min.apply(null, pts.map(function (p) { return Math.max(Math.abs(p[0] - q[0]) / 1.4, Math.abs(p[1] - q[1]) / 1.2); })) : 9;
-    var sc = Math.min(d, 1.6) * 10 - k * .1; if (sc > bs) { bs = sc; best = q; }
-  });
+  var f = flagSpot(side), E = SFEngine, SC = E.SCENARIO, W = E.mapW(), H = E.mapH(), best = f, bs = -1e9;
+  var pts = (bases || []).map(function (b) { return E.hexMid(b[0], b[1]).concat(b[2] ? 3.1 : 1.6); });
+  var tryAt = function (q) {
+    q = [Math.max(1, Math.min(W - 1, q[0])), Math.max(.9, Math.min(H - 1.05, q[1]))];
+    var d = pts.length ? Math.min.apply(null, pts.map(function (p) { return Math.max(Math.abs(p[0] - q[0]) / 1.4, Math.abs(p[1] - q[1]) / 1.2) / p[2]; })) : 9;
+    var sc = Math.min(d, 1) * 16 - Math.sqrt(Math.pow(q[0] - f[0], 2) + Math.pow(q[1] - f[1], 2)) * .3; if (sc > bs + 1e-6) { bs = sc; best = q; }
+  };
+  tryAt(f);
+  for (var y = 0; y < SC.h; y++) for (var x = 0; x < SC.w; x++) if (E.homeCell(side, x, y)) tryAt(E.hexMid(x, y));
   return best;
 }
 function flagArt(side) { return "flag-" + side + ".webp"; }
+/* the small flag at the head of a side's heading (Captain Russell, 26 Dec 2026: the flag, never a colored dot) */
+function flag(side) { return side ? img(flagArt(side), "kflag", "") : ""; }
 /* The sea's name, which the mission names, sits on the open water farthest from any land (Captain Russell, 20 Dec 2026). */
 var SEA_AT = {};
 function seaSpot() {
@@ -4017,5 +4060,5 @@ function tileFx(mem, groups) {
   });
   return groups;
 }
-root.SFUI = {coordFrame: coordFrame, coordAt: coordAt, islandArt: islandArt, islandPic: islandPic, lockOn: lockOn, tileFx: tileFx, daysRow: daysRow, makePin: makePin, placePin: placePin, PIN_MS: PIN_MS, jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, tint: tint, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, injectArt: injectArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, CRACK: CRACK, CRACK_G: CRACK_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, xpBar: xpBar, talentTree: talentTree, modHead: modHead, modXp: modXp, talentCard: talentCard, upgArt: upgArt, resState: resState, MOD_SVG: MOD_SVG, TREE_SVG: TREE_SVG, MOD_SVG: MOD_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf, JOB: JOB, TREACH: TREACH, CHOICE_ART: CHOICE_ART, POSTURE_ART: POSTURE_ART, LOADOUT_FX: LOADOUT_FX, choiceArt: choiceArt};
+root.SFUI = {coordFrame: coordFrame, coordAt: coordAt, islandArt: islandArt, islandPic: islandPic, lockOn: lockOn, tileFx: tileFx, daysRow: daysRow, makePin: makePin, placePin: placePin, PIN_MS: PIN_MS, jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, tint: tint, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, injectArt: injectArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, CRACK: CRACK, CRACK_G: CRACK_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, xpBar: xpBar, talentTree: talentTree, modHead: modHead, modXp: modXp, talentCard: talentCard, upgArt: upgArt, resState: resState, MOD_SVG: MOD_SVG, TREE_SVG: TREE_SVG, MOD_SVG: MOD_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, flag: flag, stats: stats, unitText: unitText, roleOf: roleOf, JOB: JOB, TREACH: TREACH, CHOICE_ART: CHOICE_ART, POSTURE_ART: POSTURE_ART, LOADOUT_FX: LOADOUT_FX, choiceArt: choiceArt};
 })(window);

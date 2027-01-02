@@ -52,11 +52,16 @@ function joinForm(msg) {
     connect();
   });
 }
+/* the room's code in the toolbar; a small window drops the word and keeps the code (style.css) */
+function roomTag(c) {
+  var el = $("roomTxt"); if (el.dataset.code === String(c)) return; el.dataset.code = c;
+  el.textContent = ""; var w = document.createElement("span"); w.textContent = "Room "; el.appendChild(w); el.appendChild(document.createTextNode(c));
+}
 function myName() { return QP.get("name") || profName || P.name || "Cadet"; }
 function connect() {
   $("gate").hidden = false;
   $("gate").innerHTML = '<div class="card"><h2>Joining room ' + esc(room) + '</h2><p class="note">Connecting to the White Cell laptop.</p></div>';
-  $("roomTxt").textContent = "Room " + room;
+  roomTag(room);
   var stuck = setTimeout(function () { if (!S) $("gate").innerHTML = '<div class="card"><h2>Still looking for room ' + esc(room) + '</h2><p class="note">Check the code with the White Cell, and that its laptop has the room open. On a phone, switching to cellular data can help.</p><div class="row"><button type="button" class="btn sm" id="reJoin">Enter a different code</button></div></div>'; var b = $("reJoin"); if (b) b.onclick = function () { joinForm(); }; }, 15000);
   net = window.SFNet.join(room, cid, {
     onMsg: onMsg,
@@ -107,7 +112,7 @@ function onMsg(m) {
   if (m.t !== "state") return;
   var sig = JSON.stringify(Object.assign({}, m, {left: null}));
   var same = sig === lastSig; lastSig = sig;
-  var was = S ? {phase: S.phase, turn: S.turn, last: S.lastTurn, side: S.side} : null;
+  var was = S ? {phase: S.phase, turn: S.turn, last: S.lastTurn, side: S.side, now: today(S).length} : null;
   S = m; got = Date.now(); localAt = got;
   if (S.view) { G = E.stateFromView(S.view); D = JSON.parse(JSON.stringify(S.draft)); } else { G = null; D = null; }
   if (S.plan) PL.merge(S.side, S.plan);
@@ -118,14 +123,18 @@ function onMsg(m) {
   }
   if (!S.mine.length) picking = true; else if (S.phase === "lobby") picking = false;
   if (same) return drawTop();
-  if (was && S.lastTurn && S.lastTurn !== was.last && (S.events || []).length && !picking) SFFX.hold();
+  var more = was && was.turn === S.turn && was.side === S.side && !(S.lastTurn && S.lastTurn !== was.last) ? today(S).slice(was.now) : [];
+  if (more.length && !picking) ui.released();
+  if (!picking && (more.length || was && S.lastTurn && S.lastTurn !== was.last && (S.events || []).length)) SFFX.hold();
   draw();
-  effects(was);
+  effects(was, more);
   /* joining a match that is already over opens on its after action review */
   if (!was && S.phase === "over" && !picking) PL.aarFocus(250);
 }
+/* today's inject and what it did; the list only grows when the White Cell releases another one, which plays as it comes (1 Jan 2027) */
+function today(s) { return (s.events || []).filter(function (e) { return e.turn === s.turn; }); }
 /* Week 7: what just happened gets an effect: the turn's playback, a day banner, the commit stamp, the end. */
-function effects(was) {
+function effects(was, more) {
   if (!was || picking || !S.side || !S.view) return;
   var newTurn = S.lastTurn && S.lastTurn !== was.last && (S.events || []).length;
   var after = function () {
@@ -134,16 +143,20 @@ function effects(was) {
     if (S.phase === "orders" && (was.phase !== "orders" || was.turn !== S.turn)) SFFX.banner("Day " + S.turn + " of " + S.turns, "Orders are open", S.side);
     if (S.phase === "plan" && was.phase !== "plan") SFFX.banner("Mission planning", "Step 1: Mission analysis", "gold");
   };
-  if (newTurn) { ui.showLog(); replay(after); } else after();
+  if (newTurn) { ui.showLog(); replay(after); } else if (more && more.length) SFFX.play($("map"), more, {state: G, side: S.side, card: false, done: after}); else after();
 }
 
 /* ---------- the lobby: seat picker and staff (no map before planning, Captain Russell, 20 Dec 2026) ---------- */
 function drawPicker() {
   showGame(false);
   var ph = S.phase, prep = ph === "lobby" || ph === "plan";
-  var h = '<div class="card"><h2>' + (ph === "lobby" ? "Lobby: pick your seat" + (S.mine.length ? "s" : "") : S.mine.length ? "Change seats" : "Pick your seat") + '</h2><p class="note">One device can hold more than one seat on its side. With 4 cadets: JFACC + A5/A9, DIRMOBFOR + A4/A7, A2, A3.</p><div class="pickcols">';
+  var h = '<div class="card"><h2>' + (ph === "lobby" ? "Lobby: pick your seat" + (S.mine.length ? "s" : "") : S.mine.length ? "Change seats" : "Pick your seat") + '</h2><p class="note">One device can hold more than one seat on its side. With 4 cadets: JFACC + A5/A9, DIRMOBFOR + A4/A7, A2, A3.</p>';
+  /* back on a new tab or another device: the host hands the old seat over once the old screen has been quiet for 25 s */
+  var held = S.mine.length ? [] : Object.keys(S.seats).filter(function (k) { var key = S.seatKeys && S.seatKeys[k]; return S.seats[k] && !isBot(k) && (prof && prof.key ? key === prof.key : !key && String(S.seats[k]).trim().toLowerCase() === myName().trim().toLowerCase()); });
+  if (held.length) h += '<p class="banner ok">Was ' + held.map(function (k) { var id = k.split(":")[1]; return E.SEATS.filter(function (q) { return q.id === id; })[0].name.split(" /")[0]; }).join(" and ") + " yours? It comes back to you here about 30 seconds after your old screen closes.</p>";
+  h += '<div class="pickcols">';
   h += E.SIDES.map(function (sd) {
-    return '<div class="pickcol"><p class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + "</p>" + E.SEATS.map(function (st) {
+    return '<div class="pickcol"><p class="ph">' + SFUI.flag(sd) + NAME[sd] + "</p>" + E.SEATS.map(function (st) {
       var k = sd + ":" + st.id, mine = S.mine.indexOf(k) >= 0, tp = isBot(k), taken = S.seats[k] && !mine && !tp, other = S.side && S.side !== sd;
       return '<button type="button" class="pickseat ' + sd + '" data-seat="' + esc(k) + '" aria-pressed="' + mine + '"' + (taken || other ? " disabled" : "") + ">" + '<span class="sartw">' + SFUI.img(SFUI.seatArt(st.id), "sart", "") + (S.seats[k] ? '<span class="sface">' + seatFace(k, 34) + "</span>" : "") + "</span><b>" + esc(st.name.split(" /")[0]) + "</b><small>" + esc(st.long) + "</small><small>" +
         (mine ? "Your seat (tap to leave)" : tp ? "Computer (tap to take over)" : taken ? esc(S.seats[k]) : "Open") + "</small></button>";
@@ -205,7 +218,7 @@ var ui = SFUI.make({
   mapNotes: function () { return mapNotes(); },
   /* the plan and the Analysis Window sit under Actions available (21 Dec 2026, usability pass) */
   panelEnd: function () { return S.plan ? PL.card() : ""; },
-  panelOnly: function () { return S.phase === "over" ? staffHtml() : null; },
+  panelOnly: function () { return ended() ? staffHtml() : null; },
   mapClick: function (x, y) { return PL.mapClick(x, y); },
   overlayExtra: function (c) { return PL.overlay(c); },
   coaOn: function () { return PL.coaOn(); }, coaOff: function () { PL.coaOff(); }, coaCard: function () { return PL.coaCard(); },
@@ -278,19 +291,21 @@ function roomCheck() {
   if (roomOpen) { roomOpen = false; PL.closeRoom(); }
 }
 
+/* the match is over here once its last day has played (no spoilers) */
+function ended() { return SFFX.ended(!!S && S.phase === "over"); }
 /* Key notifications, in the strip under the map (Captain Russell, 23 Dec 2026). */
 var flash = "", flashT = 0;
 function mapNotes() {
   if (!S || !S.side) return [];
   /* the result waits for the last day's playback */
-  if (S.phase === "over" && SFFX.busy()) return ["Day " + S.lastTurn + " is over.", flash];
-  return [S.phase === "over" ? "Game over: " + E.resultOf(S) + ". " + S.view.vp.usa + " to " + S.view.vp.china + ". The after action review is under the map."
+  if (S.phase === "over" && !ended()) return ["Day " + S.turn + " is over.", flash];
+  return [ended() ? "Game over: " + E.resultOf(S) + ". " + S.view.vp.usa + " to " + S.view.vp.china + ". The after action review is under the map."
     : S.phase === "replay" ? "Day " + S.lastTurn + " is over. The next day starts soon." : "", flash];
 }
 /* Over Actions available: only the Guide. */
 function staffHtml() {
   var sd = S.side, h = "";
-  if (S.phase === "over") h += '<h2 class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + " staff</h2>";
+  if (ended()) h += '<h2 class="ph">' + SFUI.flag(sd) + NAME[sd] + " staff</h2>";
   return h + '<div class="row gdup">' + SFGuide.button(seatIds(), sd) + "</div>";
 }
 /* Your staff, on the left (Captain Russell, 20 Dec 2026): every seat with its holder's face, an empty photo for an
@@ -301,7 +316,7 @@ function initials(n) { return String(n || "").split(/\s+/).filter(function (w) {
 function staffBox(inl) {
   if (!S || !S.side) return "";
   var sd = S.side, multi = allIds().length > 1, hat = multi ? hatNow() : "", lead = inl && S.plan && S.phase === "plan" ? SFPlan.stepSeat(S.plan) : "";
-  return '<div class="stf' + (inl ? " inl" : "") + '">' + (inl ? "" : '<p class="stfh"><span class="dot ' + sd + '"></span>' + NAME[sd] + ' staff<button type="button" class="lnk" data-act="seats">Change seats</button></p>') + '<div class="stfg">' + E.SEATS.map(function (st) {
+  return '<div class="stf' + (inl ? " inl" : "") + '">' + (inl ? "" : '<p class="stfh">' + SFUI.flag(sd) + NAME[sd] + ' staff<button type="button" class="lnk" data-act="seats">Change seats</button></p>') + '<div class="stfg">' + E.SEATS.map(function (st) {
     var k = sd + ":" + st.id, holder = S.seats[k], mine = S.mine.indexOf(k) >= 0, key = S.seatKeys && S.seatKeys[k], tp = isBot(k);
     var f = holder ? (key || tp ? seatFace(k, inl ? 26 : 32) : '<span class="stfi">' + esc(initials(holder)) + "</span>") : '<span class="stfe" aria-hidden="true"></span>';
     var sw = mine && multi, tag = sw ? "button" : "span";
@@ -331,7 +346,7 @@ function drawPlanClock() {
 function drawTop() {
   if (!S) return;
   drawPlanClock();
-  $("roomTxt").textContent = "Room " + S.code;
+  roomTag(S.code);
   /* who this screen is: your face, your seats and your side's flag; the name is already in the sign-in box (Captain Russell, 16 Dec 2026) */
   var yk = (prof && prof.key) || "", ids = allIds();
   var yflag = S.side ? '<img class="flag" src="../art/flag-' + S.side + ".webp" + '" alt="' + esc(NAME[S.side]) + '">' : "";
@@ -340,13 +355,13 @@ function drawTop() {
   /* the hat switch lives in Your staff now (Captain Russell, 21 Dec 2026): the toolbar keeps your face, flag and the hat's icon */
   var yh = ids.length ? (yk ? faceOf(yk, 28) : "") + yflag + '<span class="hatico">' + SFUI.img(SFUI.seatArt(hn), "", "") + "</span><b>" + hname(hn) + "</b>" : "";
   if ($("youTxt").dataset.sig !== yh) { $("youTxt").innerHTML = yh; $("youTxt").dataset.sig = yh; }
-  $("turnTxt").textContent = S.over && SFFX.busy() ? "Day " + S.lastTurn + " results" : S.over ? "Game over" : S.phase === "lobby" ? "" : "Day " + S.turn + " of " + S.turns;
+  $("turnTxt").textContent = S.over && !ended() ? "Day " + S.turn + " results" : S.over ? "Game over" : S.phase === "lobby" ? "" : "Day " + S.turn + " of " + S.turns;
   var el = $("clock"), ms = leftNow();
   el.textContent = S.phase === "orders" || S.phase === "plan" ? (S.phase === "plan" ? "Planning " : "") + clockTxt(ms) + (S.paused ? " paused" : "") : S.phase === "lobby" ? "Lobby" : S.phase === "over" ? "" : S.left != null && !SFFX.busy() ? "Day " + S.turn + " in " + Math.ceil(ms / 1000) : "Day " + (S.turn - 1) + " results";
   el.hidden = !el.textContent;
   if (window.SFSound) SFSound.clock(S.phase === "orders" && !S.paused ? ms : null);
   el.className = S.phase === "orders" || S.phase === "plan" ? clockCls(ms) : "clock";
-  if (S.view) { var sp = {}; sp[S.side] = S.view.supply; SFFX.score($("score"), S.view.vp, null, [S.side]); var pd = {}; pd[S.side] = G && D ? E.approvedSpend(G, S.side, D) : 0; var rq = {}; rq[S.side] = {have: S.view.research || 0, xp: S.view.xp || 0}; var ic = {}; if (G && !S.over) ic[S.side] = E.projected(G, S.side, D); SFFX.supply($("supply"), sp, [S.side], pd, rq, G ? ic : null); }
+  if (S.view) { var sp = {}; sp[S.side] = S.view.supply; SFFX.score($("score"), S.view.vp, null, [S.side]); var pd = {}; pd[S.side] = G && D ? E.approvedSpend(G, S.side, D) : 0; var rq = {}; rq[S.side] = {have: S.view.research || 0, xp: S.view.xp || 0}; var ic = {}; if (G && !ended()) ic[S.side] = E.projected(G, S.side, D); SFFX.supply($("supply"), sp, [S.side], pd, rq, G ? ic : null); }
   else { $("score").innerHTML = ""; $("score")._html = null; $("supply").innerHTML = ""; $("supply")._html = null; }
 }
 setInterval(function () { if (S && (S.phase === "orders" || S.phase === "plan")) drawTop(); }, 500);
@@ -403,7 +418,7 @@ $("log").addEventListener("keydown", function (e) { if (e.key === "Enter") { var
 /* A redraw from someone else's edit must not close an open dropdown or drop what is being typed. */
 function draw() {
   if (!S) return;
-  SFUI.inGame(!picking && !!S.side && S.phase !== "lobby" && S.phase !== "over");
+  SFUI.inGame(!picking && !!S.side && S.phase !== "lobby" && !ended());
   SFUI.tint(!picking && S.phase !== "lobby" && S.side);
   drawTop();
   document.querySelector(".sfplay").classList.toggle("lobbyon", S.phase === "lobby");

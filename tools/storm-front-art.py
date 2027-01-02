@@ -23,14 +23,14 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
 'b-ces':('Civil Engineering Squadron.avif',.5,.5),'b-wsa':('Weapons Storage Igloos.jpg',.6,.55),
 'u-pods':('Sniper Pod under Jet.avif',.5,.4),'u-boom':('Tanker Boom Upgrade.jpg',.5,.55),
  'u-abm':('ABM Console.jpg',.5,.3),'u-sigint':('Signals Intelligence.avif',.5,.5),'u-lraam':('Long range air to air AIM-120.jpg',.5,.5),'u-lift':('C-5 Loaded Strategic Airlift.jpg',.5,.6),
- 'u-farp':('Forward Fueling Points.jpg',.5,.5),'it-resupply':('Ammo Trailers.avif',.5,.55),'u-agile':('Agile Logistics.webp',.5,.5),
+ 'u-farp':('Forward Fueling Points.jpg',.5,.5),'it-resupply':('Ammo Trailers.avif',.5,.55),
  'u-rrr':('USA Runway Repair.jpg',.5,.6),'u-erint':('Patriot Launch.jpg',.5,.4),
 'it-surge':('Surge Sortie.jpg',.5,.5),
  'b-hangar':('Underground Hanger.webp',.5,.5),'b-ace':('ACE Strip.jpeg',.5,.55),
  'i-typhoon':('Typhoon.webp',.5,.45),'i-crater':('Runway Cratered.jpg',.5,.6),'i-tanker':('Tanker Grounded.jpg',.5,.5),
  'i-gps':('GPS Jamming.jpg',.5,.5),'i-comms':('Cyber Attack.jpg',.5,.4),'i-windfall-usa':('Intel Windfall USA.jpg',.5,.5),
  'i-windfall-china':('Intel Windfall China.jpg',.5,.5),'i-roe':('ROE Change.jpg',.5,.5),'i-shipping':('Civilian Shipping.jpg',.5,.5),
- 'i-reinforce':('Reinforcements.jpg',.5,.5),'i-satout':('Satellite Outage.webp',.5,.5),'i-fuel':('Fuel Shortage.jpg',.5,.5),
+ 'i-reinforce':('Reinforcements.jpg',.5,.5),'i-fuel':('Fuel Shortage.jpg',.5,.5),
  'packet-cover':('Packet Cover.webp',.5,.5),'packet-cover-2':('Packet Cover Option #2.jpg',.5,.5),
  # Captain Russell, 18 Dec 2026: photos in place of drawn icons (main effort, two upgrades, the cyber pair, brief tiles)
  'u-mags':('Munitions Bunker.jpg',.5,.5),
@@ -42,7 +42,7 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'f-isr-china':('Chinese Intelligence.jpg',.5,.4),'f-logistics-china':('chinese supply main effort.jpg',.5,.5),
  'f-burn':('Afterburner.jpg',.45,.5),'f-research':('Research Lab.jpg',.45,.45),
  # Captain Russell, 20 Dec 2026: photos for the new inject cards
- 'i-quake':('Earthquake.webp',.5,.55),'i-ash':('Volcanic Ash.jpg',.5,.45),'i-solar':('Solar Storm.jpg',.35,.5),
+ 'i-quake':('Earthquake.webp',.5,.55),'i-solar':('Solar Storm.jpg',.35,.5),
  'i-fishing':('Fishing Fleet.webp',.5,.6),'i-seafog':('Sea Fog.jpg',.5,.55),'i-monsoon':('Monsoon.jpg',.5,.5),'i-wave':('Giant Wave.jpg',.4,.5),
  'i-evac':('Civilian Evacuation.jpg',.5,.6),'i-debris':('Space Debris.jpg',.5,.45),'i-depotfire':('Fuel Depot Fire.png',.55,.4),'i-cache':('Military Supply Cache.jpg',.6,.45),
  # Captain Russell, 21 Dec 2026: target designation (a targeting pod) and a clean decoy photo; his USA flag is cut to 90 x 60 like China's
@@ -52,7 +52,7 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'b-sqops-china':('China Squadron Ops.jpg',.5,.58),'b-amh-china':('Y-20 Hangar.jpg',.5,.5),'b-isr-china':('China ISR Ops Center.jpg',.5,.5),
  'b-ces-china':('China Civil Engineering.jpg',.5,.43),'u-boom-china':('YY-20 Boom Upgrade.png',.5,.5),'u-erint-china':('HQ-9 Launch.jpeg',.5,.459),
  'u-lift-china':('China Y-20 Airlift (CC0, King Rodriguez).jpg',.5,.33),
- 'u-farp-china':('China J-10 Ground Refueling.jpg',.12,.5),'u-pods-china':('China Targeting Pod (CC BY-SA 4.0, Benlisquare).jpg',.5,.305),
+ 'u-farp-china':('China J-10 Ground Refueling.jpg',.12,.5),
  'u-lraam-china':('PL-15 missile.jpg',.5,.5),'it-decoy-china':('China Jet Decoy.jpg',.5,.47),
  # Captain Russell, 27 Dec 2026: the base building game's new buildings
  'b-depot':('Supply Depot USA.jpg',.5,.5),'b-depot-china':('Supply Depot China.jpg',.5,.2),
@@ -63,12 +63,11 @@ photo = {  # key: (file, focus x, focus y) cover crop to 16:9
  'redhorse':('Red Horse USA.jpg',.5,.42),'cneng':('China Engineers.jpg',.5,.44),
  'u-rrr-china':('China Runway Repair.webp',.5,1),
  # Captain Russell, 24 Dec 2026: his photos in place of the 3D renders (bases, SAM postures, loadouts, fighter tasks,
- # Mass production, perks). The camouflage net photos are swapped: the one sent for the USA shows Chinese soldiers.
+ # Mass production, perks).
  'base-main-usa':('Main Base USA.jpg',.5,.5),'base-main-china':('Main Base China.jpg',.6,0),
  # Captain Russell, 27 Dec 2026: an island fort for each side, everywhere an Outpost shows (the China crop leaves out the watermark)
  'base-op-usa':('Outpost USA 2.jpg',.5,.6083),'base-op-china':('Outpost China 2.jpg',.5,.5),
  'sam-sensors':('Enhanced Sensors USA.webp',.5,.45),'sam-sensors-china':('Enhanced Sensors China.jpg',.5,.5),
- 'sam-stealth':('SAM Stealth China.webp',.5,1),'sam-stealth-china':('SAM Stealth USA.jpg',.5,.5),
  'sam-rapid':('Hit and Run USA.webp',.5,.5),'sam-rapid-china':('Hit and Run China.webp',.5,.5),
  'lo-aa':('Air to Air USA.webp',.5,.5),'lo-aa-china':('Air to Air China.webp',.5,.55),
  'lo-strike':('Loadout Strike.jpg',.5,0),'lo-sead':('SEAD USA.jpg',.5,.5),'lo-sead-china':('SEAD China.jpg',.5,.46),
@@ -100,7 +99,7 @@ emblem = {'u-constellation':'GPS in Orbit.jpg','i-defector':'Defector.jpg'}
 W,H=800,450
 # cut (left, top, right, bottom, 0 to 1) before the 16:9 crop: a thin line down the edges, or a watermark at the foot
 CUT={'base-op-china':(.1516,.053,.9229,.8242),'i-shortage-china':(0,0,1,.95),'i-allies-china':(0,0,1,.87),'br-debrief-china':(0,.01,1,.895),'tal-cruise':(0,.137,1,.816),'tal-massprod':(0,.135,1,.865),
-     'task-hunt':(0,0,1,.985),'base-main-china':(.35,.08,1,.73),'sam-stealth':(0,0,1,.93),'sam-stealth-china':(0,.165,.748,.73),'sam-rapid-china':(.005,.005,.995,.995),
+     'task-hunt':(0,0,1,.985),'base-main-china':(.35,.08,1,.73),'sam-rapid-china':(.005,.005,.995,.995),
      'lo-sead-china':(0,0,.885,1),'u-rrr-china':(.17,.12,.985,.93),'u-boom-china':(.005,.005,.995,.995),'b-amh-china':(.005,.005,.995,.995)}
 # where the aircraft sits in its photo (left, top, right, bottom, 0 to 1): the crop centers on it and it fills about
 # 90% of the picture, like the J-20 (Captain Russell, 24 Dec 2026); a fifth number sets another share

@@ -320,10 +320,25 @@ button,input,select{font:inherit;color:inherit}
 @media (max-width:900px){.aargrid,.aarmaps,.aarmaps.three{grid-template-columns:1fr}.aarrow{grid-template-columns:1fr}}
 @media print{
   body.print-aar > *:not(main), body.print-aar main > *:not(#aar){display:none !important}
-  body.print-aar{background:#fff;color:#111}
-  body.print-aar .aar .card{break-inside:avoid;border-color:#bbb;background:#fff}
+  /* the debrief on paper (full game review, 2 Jan 2027): dark text on white, the same columns as on screen, nothing cut off.
+     The maps keep their own dark colors. */
+  @page aar{size:letter;margin:.45in}
+  html:has(body.print-aar){background:#fff}
+  body.print-aar{page:aar;background:#fff;color:#111;--d250-page:#fff;--d250-surface:#fff;--d250-surface-2:#f4f6f9;--d250-ink:#111;--d250-soft:#4a5160;--d250-line:#c9ced8;--d250-line-strong:#8d96a6;--d250-pick:#8a6200;--d250-gold:#8a6200;--d250-go:#166534;--usa:#1d4ed8;--china:#c2410c;font-size:12px}
+  body.print-aar .aar *{print-color-adjust:exact;-webkit-print-color-adjust:exact;animation:none!important;transition:none!important}
+  body.print-aar .aar{margin:0}
+  body.print-aar .aar .card{margin-top:10px;padding:10px 12px;border-color:#bbb;background:#fff;box-shadow:none}
+  body.print-aar .aar :is(.card:not(.a9,.aarrep),.a9side,.aarrow,figure,.aarmaps,.log li){break-inside:avoid}
+  body.print-aar .aar :is(h3,.ph,figcaption,.aarrep .row){break-after:avoid} body.print-aar .aarrep{break-before:page}
   body.print-aar .aarhead .row,body.print-aar .aar input[type=range]{display:none}
-  body.print-aar .aarrow p{background:#f3f3f3;color:#111}
+  body.print-aar .aargrid{grid-template-columns:1fr 1.25fr;gap:10px} body.print-aar .aarmaps{grid-template-columns:1fr 1fr;gap:10px} body.print-aar .aarmaps.three{grid-template-columns:repeat(3,1fr)}
+  body.print-aar .aarmaps .mini{--usa:#3b82f6;--china:#f97316}
+  body.print-aar .moecs{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body.print-aar .awme{gap:4px} body.print-aar .awme span{min-width:0;padding:3px 7px;font-size:10.5px;background:var(--d250-surface-2);border:1px solid var(--d250-line)}
+  body.print-aar .aarlog{max-height:none;overflow:visible;columns:2;column-gap:10px} body.print-aar .aar .log li{font-size:10px;padding:2px 6px;margin:0 0 3px;background:#fff;border:1px solid var(--d250-line);border-left-width:4px} body.print-aar .aar .log li.hit .roll{color:#8a6200}
+  body.print-aar .aarrow{grid-template-columns:96px 1fr 1fr;gap:6px} body.print-aar .aarrow p,body.print-aar .aarrow textarea{background:#fff;color:#111;border:1px solid var(--d250-line);font-size:11px;resize:none}
+  body.print-aar .aarrow textarea{field-sizing:content;min-height:3.4em} body.print-aar .aarrow textarea::placeholder{color:#8d96a6}
+  body.print-aar .aarrow p small{display:inline;margin-right:5px}
 }
 .pf textarea,.pf input,.aarrow textarea{font-family:var(--d250-font)}
 
@@ -384,6 +399,7 @@ button,input,select{font:inherit;color:inherit}
 .ref{border:1px solid var(--d250-line,#34343c);border-radius:10px;padding:10px 14px}
 .ref .rnum{display:inline-block;padding:1px 8px;border-radius:6px;background:#1e3a8a;color:#fff;font-size:.8rem;margin-right:4px}
 .ref .rsub{margin:2px 0;font-size:.82rem;color:var(--d250-soft,#b2b3b8)}
+.ref .rto{display:inline-block;padding:0 8px;border:1px solid currentColor;border-radius:99px;color:#f1be48;font-size:.72rem;font-weight:700;line-height:1.5;vertical-align:2px;white-space:nowrap}
 .ref .rgame{margin:8px 0 2px}
 .ref .rlink{margin:4px 0 0;font-size:.88rem}
 .ref a,.ppage a{color:var(--d250-gold,#f1be48)}
@@ -399,6 +415,7 @@ button,input,select{font:inherit;color:inherit}
 .ppage .for{display:inline-block;padding:3px 12px;border-radius:999px;font-weight:700;color:#fff}
 .ppage .for.usa{background:#2563eb} .ppage .for.china{background:#ea580c}
 .ppage .toc{margin:10px 0 14px}
+.ppage .keep{margin-top:18px}
 .pmapbox{position:relative;width:100%;max-width:760px;aspect-ratio:16.5/12.413;border-radius:10px;overflow:hidden}
 .pmapbox svg{position:absolute;inset:0;width:100%;height:100%}
 .pmap-ov .sl{fill:none;stroke:rgba(255,255,255,.35);stroke-width:.03}
@@ -417,16 +434,21 @@ button,input,select{font:inherit;color:inherit}
   html,body{background:#fff!important;color:#000!important}
   .packet{display:block;margin:0}
   .ppage{background:#fff;color:#000;border:0;border-radius:0;padding:0;break-after:page;page-break-after:always;font-size:9.5pt}
-  .ppage p{margin:4px 0} .gtable{font-size:9pt} .gtable th,.gtable td{padding:2px 6px} .ppage .pmapbox{max-width:6.2in}
+  .ppage p{margin:3px 0} .ppage h4{margin:8px 0 3px} .ppage li{margin:2px 0} .gtable{font-size:9pt} .gtable th,.gtable td{padding:2px 6px} .ppage .pmapbox{max-width:6.2in}
   .ppage *{color:#000}
   .ppage .for{color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .pmapbox,.lg,.ref .rnum{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .pmapbox *{color:inherit}
   .gsheet{gap:5px} .gsc{background:none;border-color:#bbb;padding:4px;font-size:8.5pt;break-inside:avoid} .gsc b{font-size:9.5pt} .gsc img{width:1in} .sguide h4{margin:8px 0 3px} .gsc img,.gimg{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .ref{border-color:#999;break-inside:avoid}
+  /* two columns of references and the three talent branches side by side: 14 printed pages a packet, not 17 */
+  .ppage .refs{display:block;columns:2;column-gap:10px} .ppage .ref{margin:0 0 8px;padding:7px 10px;font-size:8.5pt} .ppage .ref h4{font-size:9.5pt;margin:2px 0} .ppage .ref .rnum{font-size:8pt} .ppage .refs>.note{break-inside:avoid}
+  .ppage .tbranches{display:grid;grid-template-columns:repeat(3,1fr);gap:0 14px}
+  .ppage .keep{break-inside:avoid;margin-top:8px} .ppage .keep ul{columns:2;column-gap:22px;font-size:8.8pt} .ppage .keep li{break-inside:avoid}
   .gtable th,.gtable td{border-color:#bbb}
   .ref a,.ppage a{color:#000;text-decoration:underline}
   .ref .rnum{color:#fff!important}
+  .ref .rto{color:#7a5200!important}
 }
 
 /* ---------- seat bench (bench/) and play frames inside it ---------- */
@@ -445,10 +467,13 @@ button,input,select{font:inherit;color:inherit}
 .btab.off{opacity:.6}
 .btab.usa{border-color:rgba(59,130,246,.55)}.btab.china{border-color:rgba(249,115,22,.55)}
 .benchnote{margin:4px 0 8px}
-.benchframes{display:flex;gap:8px}
-.bframe{width:100%;height:calc(100vh - var(--d250-bar-h,42px) - 150px);min-height:520px;border:1px solid var(--d250-line,#34343c);border-radius:10px;background:#16161a}
-.bframe.half{width:50%}
-.bframe.half.usa{border-color:rgba(59,130,246,.7)}.bframe.half.china{border-color:rgba(249,115,22,.7)}
+/* seats not on screen are visibility:hidden, never display:none, or their playback would stop and hold up every day */
+.benchframes{position:relative;height:calc(100vh - var(--d250-bar-h,42px) - 150px);min-height:520px}
+.benchframes:empty{display:none}
+.bframe{position:absolute;inset:0;width:100%;height:100%;border:1px solid var(--d250-line,#34343c);border-radius:10px;background:#16161a;visibility:hidden}
+.bframe.on{visibility:visible}
+.bframe.half{width:calc(50% - 4px)}
+.bframe.half.usa{border-color:rgba(59,130,246,.7)}.bframe.half.china{left:auto;right:0;border-color:rgba(249,115,22,.7)}
 html.bench .d250-bar,html.bench .d250-foot{display:none}
 html.bench{--d250-bar-h:0px}
 html.bench .pf-who{display:none}
@@ -1105,7 +1130,8 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .callnote{margin:6px 0;padding:6px 9px;border-radius:9px;border:1px solid var(--d250-line);background:var(--d250-surface-2);font-size:12.5px}
 .a9side{margin:12px 0 4px;padding-top:6px;border-top:1px solid var(--d250-line)}
 .a9side .ph{display:flex;align-items:center;gap:6px;font-weight:800}
-.matrix.a9t{max-width:680px} .matrix.a9t.calls{max-width:none;font-size:11.5px} .matrix.a9t.calls :is(td,th){padding-left:4px;padding-right:4px} .matrix.a9t.calls td,.matrix.a9t.calls thead th:not(:first-child){text-align:center} .matrix.a9t td.same{color:var(--d250-go);font-weight:800}
+.melab{margin:6px 0 4px;font-size:12px;font-weight:800;color:var(--d250-soft)}
+.matrix.a9t{max-width:680px} .matrix.a9t td.same{color:var(--d250-go);font-weight:800}
 .moecs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}
 .moec{margin:0;padding:6px 8px;border-radius:10px;border:1px solid var(--d250-line);background:var(--d250-surface-2)} .moec figcaption{font-size:11.5px;font-weight:800;color:var(--d250-soft)} .moec svg{display:block;width:100%}
 .moec .moel{stroke:var(--d250-pick);fill:none;stroke-width:2}
@@ -1488,6 +1514,8 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 .coal b{font-size:15px} .coal small{font-size:12px;color:var(--d250-soft)}
 .coal.none{opacity:.8}
 .coal .btn{flex:none}
+/* the one-screen test page's panel is narrow: the View as button goes under the text, not beside a thin strip of it */
+.sftest .coal{flex-wrap:wrap} .sftest .coal>span{flex:1 1 150px} .sftest .coal .btn{margin-left:82px} .sftest .coal.none .btn{margin-left:0}
 .pprog .coal{width:100%}
 .watchn{border-left:4px solid var(--d250-pick);padding-left:8px}
 @media (prefers-reduced-motion: reduce){.satfx .satglow{animation:none}}
@@ -1694,8 +1722,7 @@ button.mebadge.coabadge,.sfgame.sftest button.mebadge.coabadge{gap:9px;height:42
 .awtabs button{border:0;background:transparent;color:var(--d250-soft);font-weight:800;font-size:14.5px;padding:9px 14px;border-bottom:3px solid transparent;margin-bottom:-1px;cursor:pointer;border-radius:8px 8px 0 0}
 .awtabs button:hover{color:var(--d250-ink);background:var(--d250-surface-2)}
 .awtabs button[aria-selected="true"]{color:var(--d250-pick);border-bottom-color:var(--d250-pick)}
-.awbody{min-height:600px}
-.awinj{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:10px}
+.awinj{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:12px;margin-top:10px}
 .awinj .awcard{padding:0;overflow:hidden;margin:0} .awinj img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
 .awinj .awcard>div{padding:10px 12px 12px} .awinj h3{margin:2px 0 4px} .awinj p{margin:0;font-size:14px;color:var(--d250-soft)}
 .awinj small{color:var(--d250-soft)} .awinj .awon{margin-left:6px;color:var(--d250-pick)}
@@ -1738,6 +1765,7 @@ button.mebadge.coabadge,.sfgame.sftest button.mebadge.coabadge{gap:9px;height:42
 .awlist li small{color:var(--d250-soft);margin-left:auto;text-align:right} .awlist li.wip b{color:var(--d250-soft)}
 .awt th,.awt td{text-align:center;font-variant-numeric:tabular-nums} .awt tbody th{text-align:left;white-space:nowrap}
 .awt td small{color:var(--d250-soft)}
+.awcard .awt th,.awcard .awt td{padding-left:6px;padding-right:6px} .awcard .awt .awsort{padding-left:2px;padding-right:2px} .awcard .awt tbody th{padding-left:0}
 .awsort{border:0;background:transparent;color:inherit;font:inherit;font-weight:800;cursor:pointer;padding:2px 4px;border-radius:6px;white-space:nowrap}
 .awsort:hover{background:var(--d250-surface)} .awsort[aria-sort]{color:var(--d250-pick)}
 .awsw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:middle}
@@ -2249,11 +2277,13 @@ abbr.term:hover,abbr.term:focus-visible{text-decoration-color:var(--d250-pick);c
 }
 /* narrow desktop windows: a shorter Victory Points box, and test mode puts the group under its pickers */
 @media (min-width:1000px) and (max-width:1199px){.sfgame .toolbar .sc small{display:none}}
-@media (min-width:1000px) and (max-width:1299px){
+@media (min-width:1000px) and (max-width:1359px){
   .sfgame.sftest .toolbar{flex-wrap:wrap;row-gap:6px}
   .sfgame.sftest .toolbar>.tb-right{margin-left:auto}
   .sfgame.sftest .toolbar>.scorewrap{position:static;transform:none;order:3;flex:0 0 100%;margin:0}
 }
+@media (min-width:1000px) and (max-width:1599px){.sfgame.sftest .toolbar .pill.test{display:none}}
+@media (min-width:1200px) and (max-width:1439px){.sfgame.sftest .toolbar .asbox{font-size:0;gap:0} .sfgame.sftest .toolbar .asbox select{font-size:14px}}
 /* test mode's two pickers stack beside the score, which leaves it the width */
 .tb-picks{display:contents}
 @media (min-width:1200px){.tb-picks{display:flex}}
@@ -2283,6 +2313,8 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .mmore>summary{cursor:pointer;list-style:none;white-space:nowrap;font-weight:800;color:var(--d250-pick)} .mmore>summary::-webkit-details-marker{display:none}
 .mmore>summary:hover,.mmore[open]>summary{background:var(--d250-pick);color:var(--d250-on-pick)}
 @media (max-width:999px){.mapnotes{display:flex;flex-wrap:wrap;gap:6px} .mnote{line-height:1.4;padding:6px 11px}}
+/* on a phone Drop pin and Threats get their own row under the map and its notes, so they cover neither (1 Jan 2027) */
+@media (max-width:999px){.mapcol>.mapbtns{position:static;margin-top:8px}}
 @media (min-width:1000px){
   .sfgame .layout.game>.mapcol{flex-direction:column}
   .layout.game>.mapcol{gap:8px}
@@ -2310,7 +2342,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .lsteps li.next{border-color:#fff} .lsteps li.done{opacity:.65}
 .lsteps i{grid-row:1/3;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:900 13px system-ui;color:#fff;background:var(--usa)} .lsteps i.china{background:var(--china)} .lsteps .done i{background:#15803d}
 .lsteps b{font-size:14px;line-height:1.2} .lsteps small{font-size:12px;color:var(--d250-soft)} .lsteps small.usa{color:#7fb2ff} .lsteps small.china{color:#ffae6b}
-.lew{display:flex} .lew button{flex:1;padding-left:4px;padding-right:4px}
+.lew{display:flex} .cb-sel .lew button,.lew button{flex:1 1 auto;padding-left:6px;padding-right:6px;white-space:nowrap;font-size:12.5px} .cb-sel .coacard{overflow:visible;border-radius:0}
 
 /* Force Development fits the map (Captain Russell, 22 Dec 2026): on the desktop game screen it covers only the map frame,
    and the selection box at the left explains the picked item. As a pop-up (planning room, console, phone) its detail
@@ -2489,7 +2521,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .awchip .vplab .ico-sup{background:var(--d250-gold);border:0;color:#1b1b1d;border-radius:50%} .awchip .vplab .ico-rp{background:#c4b5fd;border:0;color:#2e1065;border-radius:4px}
 .strows b .ico-sup,.strows b .ico-rp{width:17px;height:17px;font-size:12px}
 .vplab .ico-sup,.vplab .ico-rp,.awchip .vplab .ico-sup,.awchip .vplab .ico-rp{width:15px;height:15px;font-size:11px}
-@media print{.ico-sup,.ico-rp{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media print{:root{color-scheme:light} .ico-sup,.ico-rp{-webkit-print-color-adjust:exact;print-color-adjust:exact}} /* a dark page prints its margins black without this */
 
 /* the staff row on a small laptop: smaller faces leave room for DIRMOBFOR's name (Captain Russell, 23 Dec 2026) */
 @media (min-width:1000px) and (max-width:1365px){
@@ -2528,7 +2560,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .fsback{flex:none;align-self:stretch;display:grid;place-content:center;justify-items:center;gap:2px;width:52px;padding:0 4px;border:1px solid var(--d250-line-strong);border-radius:8px;background:var(--d250-surface-2);color:var(--d250-ink);font:700 10.5px/12px system-ui,sans-serif;cursor:pointer}
 .fsback i{font:800 22px/18px system-ui,sans-serif} .fsback:hover,.fsback:focus-visible{border-color:var(--d250-pick)}
 /* a small laptop: narrower tabs and tighter names, so every type of a big force still fits */
-@container (max-width:900px){.fscols{--tb:92px} .fstabs{width:82px} .fstrip .fstabs button{padding-left:7px;padding-right:7px;font-size:12px} .fscols:not(.blds) .fst b{padding-left:3px;padding-right:2px;font-size:9.5px;letter-spacing:-.01em} .fsn{right:2px;bottom:2px;padding:0 3px;font-size:11px;line-height:14px}}
+@container (max-width:900px){.fscols{--tb:92px} .fstabs{width:82px} .fstrip .fstabs button{padding-left:6px;padding-right:6px;gap:3px;font-size:11.5px;letter-spacing:-.01em} .fscols:not(.blds) .fst b{padding-left:3px;padding-right:2px;font-size:9.5px;letter-spacing:-.01em} .fsn{right:2px;bottom:2px;padding:0 3px;font-size:11px;line-height:14px}}
 .fst.denied .fsp img{filter:grayscale(1) brightness(.6)}
 .fst b{display:block;padding:2px 5px 3px;font-size:10.5px;line-height:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* a unit or building that joins or leaves (tileFx in ui.js): the tile opens its place and lands with a green flash, or
@@ -2639,7 +2671,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 }
 @media (max-width:999px){
   .sfhost .layout{grid-template-columns:minmax(0,1fr)} .sfhost .panel{min-width:0}
-  .sfhost .coal,.sfhost .lbhead,.sfhost .brow{flex-wrap:wrap} .sfhost .brow>span{min-width:0;flex:1 1 100%}
+  .sfhost .coal,.sfhost .lbhead,.sfhost .brow{flex-wrap:wrap} .sfhost .brow>span{min-width:0;flex:1 1 100%} .sfhost .coal>span{flex:1 1 150px}
   .sfhost .seg,.sfhost .scorewrap{max-width:100%}
 }
 @media (max-width:999px){.sfhost .mewrap,.sfhost .mewrap>*{flex-wrap:wrap;max-width:100%;min-width:0} .sfhost .mewrap .supply{white-space:normal}}
@@ -2658,7 +2690,9 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .sfdoc.full .sfdoc-in:has(.planroom)>.row{position:fixed;z-index:6;right:max(22px,calc((100vw - 1960px) / 2 + 22px));bottom:0;height:60px;margin:0;padding:0;background:none;align-items:center}
 .sfdoc.full .sfdoc-in:has(.planroom)>.row.waiting{display:none}
 .sfdoc.full .sfdoc-in:has(.prbar .prgo)>.row{right:auto;left:22px}
-@media (max-width:640px){.prbar{gap:10px;padding:0 14px}.sfdoc.full .prbar .prgo,.sfdoc.full .sfdoc-in:has(.planroom)>.row .btn{width:calc(50vw - 19px);padding:4px 8px;font-size:14.5px;line-height:1.15}.sfdoc.full .sfdoc-in:has(.prbar .prgo)>.row{left:14px}.prhint{font-size:12.5px;line-height:1.2}}
+/* a finished plan: its note sits beside the Go to the map button, never behind it (1 Jan 2027) */
+.sfdoc.full .sfdoc-in:has(>.row:not(.waiting)) .prbar:not(:has(.prgo)) .prhint{margin-right:calc(clamp(200px,20vw,320px) + 16px)}
+@media (max-width:640px){.prbar{gap:10px;padding:0 14px}.sfdoc.full .prbar .prgo,.sfdoc.full .sfdoc-in:has(.planroom)>.row .btn{width:calc(50vw - 19px);padding:4px 8px;font-size:14.5px;line-height:1.15}.sfdoc.full .sfdoc-in:has(.prbar .prgo)>.row{left:14px}.prhint{font-size:12.5px;line-height:1.2}.sfdoc.full .sfdoc-in:has(>.row:not(.waiting)) .prbar:not(:has(.prgo)) .prhint{margin-right:calc(50vw - 9px)}}
 /* the detail pane: a tile's card takes the ground card's place */
 .tipbox{display:none;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--d250-line-strong);border-radius:12px;background:var(--d250-surface-2)}
 .tpanel.tip>.tipbox{display:flex}
@@ -2851,7 +2885,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .ttperk img{width:46px;height:28px;object-fit:cover;border-radius:6px} .ttperk:hover{border-color:var(--d250-ink)} .ttperk.on{border-color:var(--d250-pick)}
 @container fd (max-width:900px){.ttperk span{display:none}.ttperk{padding:2px}.ttsw button{padding:3px 9px;min-height:28px;font-size:12.5px}}
 /* the planning step's tree fills the spot the map has on the other steps */
-.modtree{container:fd/size;width:100%;max-width:calc((100vh - var(--pmh) - var(--pin,0px)) * 1.3293);aspect-ratio:16.5/12.413;margin:10px auto;display:grid;place-items:center}
+.modtree{container:fd/size;width:100%;max-width:calc((100vh - var(--pmh) - var(--pin,0px) - var(--pfx,0px)) * 1.3293);aspect-ratio:16.5/12.413;margin:10px auto;display:grid;place-items:center}
 .planroom:has(.modtree):not(:has(.modtree>.ttwrap:not([hidden]))) .fdplan.mod{box-shadow:0 0 0 2px var(--d250-pick)}
 .modwin{width:100%;height:100%;border-radius:10px;box-shadow:none} .modwin .ttmain{grid-template-columns:minmax(0,1fr)}
 .trtiles .ptile img{aspect-ratio:3/2} .trtiles .ptile b{background:rgba(6,8,14,.82)}
@@ -3013,7 +3047,8 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .ttpop.site .bldp .pcard{padding:5px 5px 6px} .ttpop.site .bldp .pcard img{height:var(--bh);aspect-ratio:auto} .ttpop.site .bldp .pcard :is(.hvm,.hvw){height:var(--bh)} .ttpop.site .bldp .pcard .hvw .hvm{height:100%}
 .ttpop.site .bldp .pcard b{font-size:14.5px} .ttpop.site .bldp .pcard small{font-size:12.5px;min-height:18px} .ttpop.site .bldp .pcard:hover:not([aria-disabled]){border-color:var(--d250-pick)}
 @container fd (max-width:760px){.ttpop.site .ttbody{padding:8px} .ttpop.site .bldp .pcard b{line-height:1.12}  .ttpop.site .bldp{gap:6px} .ttpop.site .bldp .pcard b{font-size:12px} .ttpop.site .bldp .pcard small{font-size:11px}}
-@container fd (max-width:520px){.ttpop.site .bldp{grid-template-columns:repeat(2,minmax(0,1fr));--bh:84px}}
+@container fd (max-width:520px){.ttpop.site .bldp .pcard{padding:4px 4px 5px} .ttpop.site .bldp .pcard b{font-size:11px} .ttpop.site .bldp .pcard small{min-height:0} .ttpop.site .bldp .pcard .uniq{font-size:9px;padding:1px 4px}}
+@container fd (max-width:440px){.ttpop.site .bldp{grid-template-columns:repeat(2,minmax(0,1fr));--bh:84px} .ttpop.site .bldp .pcard b{font-size:12px}}
 .ttpop.site .pcard[aria-disabled="true"]{cursor:default}
 /* one line per target; a click opens its steps */
 .odr.opens{cursor:pointer} .oback{float:right;font-style:normal;font-size:11.5px;color:#fbbf24}
@@ -3027,7 +3062,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .bunits.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 6px}
 .bunits.tiles .cp-row{display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:3px 3px 4px;border-left-width:1px;border-color:var(--d250-line-strong);min-width:0}
 .bunits.tiles .cp-row .uthumb{width:100%;height:auto;aspect-ratio:16/9;max-height:none} .bunits.tiles .cppic{width:100%}
-.bunits.tiles .cp-t{display:block;min-width:0;padding:0 2px} .bunits.tiles .cp-t b{display:block;font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .bunits.tiles .cp-s{display:block;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .bunits.tiles .cptag{font-size:10px;padding:0 5px}
+.bunits.tiles .cp-t{display:block;min-width:0;padding:0 2px} .bunits.tiles .cp-t b{display:block;font-size:12px;line-height:1.15;overflow:hidden} .bunits.tiles.trk .cp-t b{white-space:nowrap;text-overflow:ellipsis} .bunits.tiles .cp-s{display:block;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .bunits.tiles .cptag{font-size:10px;padding:0 5px}
 /* choices in the pane: compact, one-line notes */
 .cb-sel .strows li{padding:3px 0;font-size:13px} .cb-sel .strows small{font-size:11.5px} .cb-sel.fit3 .strows li{padding:1px 0;font-size:12.5px} .cb-sel .brow small.todo{color:#f5a524}
 .cb-sel .fpick .fnote{min-height:0} .cb-sel .pcards.cargo{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -3037,14 +3072,22 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .cb-sel.fit1 .uhead .uthumb,.cb-sel.fit1 .tdpic{aspect-ratio:auto;height:96px;overflow:hidden} .cb-sel.fit1 .uhead .uthumb img,.cb-sel.fit1 .tdpic img{height:100%;width:100%;object-fit:cover}
 .cb-sel.fit2 .uhead{flex-direction:row;align-items:center} .cb-sel.fit2 .uhead>.uthumb{width:104px;height:59px;flex:none} .cb-sel.fit2 .uht b{font-size:17px}
 .cb-sel.fit3 .stiles{gap:2px;margin:4px 0} .cb-sel.fit3 .stile{padding:1px 6px} .cb-sel.fit3 .lead{font-size:13px;margin-top:5px} .cb-sel.fit3 .blk2{margin:5px 0 1px} .cb-sel.fit3 .uord{margin-top:6px;padding-top:6px}
-.cb-sel.fit3 .fpick .pcards.pic .pcard img{aspect-ratio:2.4} .cb-sel.fit3 .bunits.tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px} .cb-sel.fit3 .bunits.tiles:not(.trk) .cp-s{display:none} .cb-sel.fit3 .bunits.tiles .cp-t b{font-size:11px} .cb-sel.fit3 .bunits.tiles .cp-row:has(.cp-s.todo) b{color:#f5a524} .cb-sel.fit3 .mkr{padding:3px 6px} .cb-sel.fit3 .mkr .uthumb{width:56px;height:32px}
+.cb-sel.fit3 .fpick .pcards.pic .pcard img{aspect-ratio:2.4} .cb-sel.fit3 .bunits.tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px} .cb-sel.fit3 .bunits.tiles:not(.trk) .cp-s{display:none} .cb-sel.fit3 .bunits.tiles .cp-t b{font-size:10px} .cb-sel.fit3 .bunits.tiles.trk .cp-t b.lng{font-size:8.6px;letter-spacing:-.03em;line-height:1.34} .cb-sel.fit3 .bunits.tiles .cp-row:has(.cp-s.todo) b{color:#f5a524} .cb-sel.fit3 .mkr{padding:3px 6px} .cb-sel.fit3 .mkr .uthumb{width:56px;height:32px}
 .cb-sel.fit3 .tankl{gap:4px} .cb-sel.fit3 .tankr{padding:2px 6px;min-height:0} .cb-sel.fit3 .tankr>.uthumb{display:none} .cb-sel.fit3 .tankp .gsl{margin:4px 0} .cb-sel.fit4 .tankp .fnote,.cb-sel.fit4 .tankr.far{display:none}
 .cb-sel.fit3 .dmgnote{padding:4px 8px;margin:5px 0;font-size:12px;line-height:1.3} .cb-sel.fit4 .dmgnote b,.cb-sel.fit4 .dmgnote span{display:inline;font-size:12px} .cb-sel.fit4 .dmgnote b{margin-right:6px}
 .cb-sel.fit5 .ucard>.uhead~.lead,.cb-sel.fit5 .ucard:has(.uord)>.ubon,.cb-sel.fit5 .plnote,.cb-sel.fit5 .odds.many .odr:nth-child(n+3){display:none} .cb-sel.fit5 .mdpics img{aspect-ratio:2.6} .cb-sel.fit5 .uord *{margin-top:0} .cb-sel.fit5 .uord>*{margin-top:4px}
+.cb-sel.fit5 .cellgr>h3,.cb-sel.fit5 .cellgr>h3+p{display:none} .cb-sel.fit5 .ttdet.std{display:grid;grid-template-columns:104px minmax(0,1fr);gap:5px 10px;align-items:center} .cb-sel.fit5 .ttdet.std>*{grid-column:1/-1} .cb-sel.fit5 .ttdet.std>.tdpic{grid-column:1;height:59px} .cb-sel.fit5 .ttdet.std>.tdname{grid-column:2}
+.cb-sel.fit6 .cellc .cp-t b small{display:none} .cb-sel.fit6 .cellc .bunits{gap:4px;margin:4px 0} .cb-sel.fit6 .gfight{padding:6px 10px} .cb-sel.fit6 .gfight p{margin:2px 0;font-size:12px;line-height:1.3} .cb-sel.fit6 .cellc .ist{padding:5px 10px}
+.cb-sel.fit6 .basec .mkr .uthumb{display:none} .cb-sel.fit6 .basec .mkr{padding:1px 6px} .cb-sel.fit6 .basec .bunits.tiles .uthumb{aspect-ratio:2.4}
 .cb-sel.fit6 .ucard:has(.uord)>.stiles,.cb-sel.fit6 .odds.many .odr:nth-child(n+2){display:none}
+/* a base or tile card that still runs past the pane gives up its Close link: Esc, or a second click on the tile, closes it */
+.cb-sel.fit6 .cellc>.bdrow:has(>[data-act="baseclose"]),.cb-sel.fit6 .basec>.bdrow:has(>[data-act="baseclose"]){display:none}
+/* the COA card: the perk's box gets slimmer first, then the step photos go */
+.cb-sel.fit3 .cobene.pk{grid-template-columns:64px 1fr;padding:6px 8px;font-size:12.5px;line-height:1.3} .cb-sel.fit3 .cobene.pk img{width:64px} .cb-sel.fit3 .lsteps{margin:7px 0;gap:4px} .cb-sel.fit3 .lsteps li{padding:4px 8px} .cb-sel.fit3 .coacard .bgh{margin:6px 0 3px}
+.cb-sel.fit4 .lsteps li:has(>img){grid-template-columns:26px 1fr} .cb-sel.fit4 .lsteps li>img{display:none} .cb-sel.fit4 .lsteps li:has(>img)>:is(b,small){grid-column:2} .cb-sel.fit5 .lsteps li{padding:2px 8px}
 .cb-sel.fit4 .fpick .fnote,.cb-sel.fit4 .fpick .pcard img,.cb-sel.fit4 .ucard:not(.stcard)>.blk2,.cb-sel.fit4 .odds.many .odr:nth-child(n+4){display:none}
-.cb-sel.fit3 .bdet .brow{padding:2px 0} .cb-sel.fit3 .stiles{grid-template-columns:repeat(3,minmax(0,1fr))} .cb-sel.fit3 .stile .sk{font-size:8.5px;letter-spacing:0} .cb-sel.fit3 .stile{gap:3px;padding:1px 5px} .cb-sel.fit3 .stile b{font-size:12px} .cb-sel.fit3 .pcards.cargo{grid-template-columns:repeat(4,minmax(0,1fr))} .cb-sel.fit3 .pcards.cargo .pcard b{font-size:11px} .cb-sel.fit3 .pcards.cargo .pcard small{font-size:10px}
-.cb-sel.fit3 .ubon{display:flex;gap:8px;padding:4px 8px;margin-top:5px} .cb-sel.fit3 .ubcs{margin:0} .cb-sel.fit3 .ubc{font-size:11px;padding:1px 8px} .cb-sel.fit3 .fpick .fnote{font-size:11px;line-height:1.2} .cb-sel.fit3 .fpick .pcard b{font-size:11.5px;white-space:nowrap} .cb-sel.fit3 .fpick .pcards.pic .pcard{padding:3px} .cb-sel.fit3 .uacts{gap:5px} .cb-sel.fit3 p.sub{margin:4px 0 2px} .cb-sel.fit3 .trkp{padding-top:5px} .cb-sel.fit3 .trkp .uhead>.uthumb{width:64px;height:36px} .cb-sel.fit3 .trkp .uht b{font-size:14px} .cb-sel.fit3 .trkp .uhead{margin-bottom:2px!important} .cb-sel.fit3 .mvline{margin-bottom:3px} .cb-sel.fit3 .trk .cp-s{display:none!important} .cb-sel.fit3 .odds li{padding:2px 8px} .cb-sel.fit3 .fpick .pcards.pic .pcard{padding-bottom:3px} .cb-sel.fit3 .warn{padding:4px 8px;font-size:12.5px} .cb-sel.fit3 .gslot{height:40px} .cb-sel.fit3 .gslots{margin:4px 0 2px}
+.cb-sel.fit3 .bdet .brow{padding:2px 0} .cb-sel.fit3 .stiles{grid-template-columns:repeat(3,minmax(0,1fr))} .cb-sel.fit3 .stile .sk{font-size:8.5px;letter-spacing:0} .cb-sel.fit3 .stile{gap:2px;padding:1px 4px} .cb-sel.fit3 .stile b{font-size:12px} .cb-sel.fit3 .pcards.cargo{grid-template-columns:repeat(4,minmax(0,1fr))} .cb-sel.fit3 .pcards.cargo .pcard b{font-size:11px} .cb-sel.fit3 .pcards.cargo .pcard small{font-size:10px}
+.cb-sel.fit3 .ubon{display:flex;gap:8px;padding:4px 8px;margin-top:5px} .cb-sel.fit3 .ubcs{margin:0} .cb-sel.fit3 .ubc{font-size:11px;padding:1px 8px} .cb-sel.fit3 .fpick .fnote{font-size:11px;line-height:1.2} .cb-sel.fit3 .fpick .pcard b{font-size:11.5px;white-space:nowrap} .cb-sel.fit3 .fpick .pcards.pic .pcard{padding:3px} .cb-sel.fit3 .uacts{gap:5px} .cb-sel.fit3 p.sub{margin:4px 0 2px} .cb-sel.fit3 .trkp{padding-top:5px} .cb-sel.fit3 .trkp .uhead>.uthumb{width:64px;height:36px} .cb-sel.fit3 .trkp .uht b{font-size:14px} .cb-sel.fit3 .trkp .uhead{margin-bottom:2px!important} .cb-sel.fit3 .mvline{margin-bottom:3px} .cb-sel.fit4 .trk .cp-s{display:none!important} .cb-sel.fit3 .odds li{padding:2px 8px} .cb-sel.fit3 .fpick .pcards.pic .pcard{padding-bottom:3px} .cb-sel.fit3 .warn{padding:4px 8px;font-size:12.5px} .cb-sel.fit3 .gslot{height:40px} .cb-sel.fit3 .gslots{margin:4px 0 2px}
 }
 /* 27 Dec 2026, the usability review: one look for every window */
 .jobt{vertical-align:middle} .tpanel h4.ujob{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -3053,6 +3096,8 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 /* the padlock sits at the right, clear of a long name */
 .rt .ctl{left:auto;right:6px}
 @container (max-width:900px){.fscols:not(.blds) .fst.lng b{font-size:8.3px;letter-spacing:-.03em}}
+/* every unit type on the field on a small laptop: names fill their tile edge to edge before anything is cut off */
+@container (max-width:800px){.fscols:not(.blds) .fst b{text-overflow:clip;padding-left:0;padding-right:0;text-align:center;font-size:9.2px;letter-spacing:-.035em} .fscols:not(.blds) .fst.lng b{font-size:7.5px;letter-spacing:-.05em}}
 .d1u{width:72px}
 @media (max-width:1400px){.pmap .pmpin span{display:none} .pmap .pmpin{padding:6px 10px}}
 
@@ -3135,7 +3180,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .wmc{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px;align-items:stretch} .wmc>.btn{align-self:flex-start}
 .wmc .wpk{flex-direction:column;align-items:stretch;gap:4px} .wmc .wpk .seg button{flex:1}
 .wtwo{display:grid;grid-template-columns:1fr 1fr;gap:8px} .wtwo select{width:100%}
-.sfhost .mapcard .mrow.days{margin:0;grid-template-columns:auto 1fr}
+.sfhost .mapcard .mrow.days{margin:0;grid-template-columns:auto minmax(0,1fr)}
 .sfhost .mapcard .mperks{margin:0;gap:6px} .sfhost .mapcard .mperk-row{line-height:1.3} .sfhost .mapcard .mperk-row>img{width:52px;height:30px}
 /* start */
 .wgo{flex-direction:row!important;flex-wrap:wrap;align-items:center;gap:10px 18px!important;border-color:var(--d250-go)}
@@ -3148,7 +3193,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .wsteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .wsteps span{display:flex;align-items:center;gap:7px;min-height:36px;padding:3px 8px 3px 4px;border-radius:9px;border:1px dashed var(--d250-line-strong);color:var(--d250-soft);font-size:12.5px} .wsteps img{width:26px;height:26px;border-radius:6px;opacity:.55;flex:none}
 .wsteps i{margin-left:auto;font-style:normal;font-weight:900;color:var(--d250-go)} .wsteps .ok{border-style:solid;border-color:var(--d250-go);color:var(--d250-ink)} .wsteps .ok img{opacity:1}
-.sfhost .wside .coal{margin:0;min-height:62px} .sfhost .sbcol.wide{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sfhost .wside .coal{margin:0;min-height:62px} .sfhost .sbcol.wide{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
 /* from day 1 */
 .wctabs button{display:flex;align-items:center;justify-content:center;gap:7px} .wctabs .wi{width:16px;height:16px}
 .wcoas{display:flex;flex-direction:column;gap:8px} .wcoas>div{display:flex;align-items:center;gap:10px} .sfhost .wcoas .coal{flex:1;min-width:0;margin:0}
@@ -3161,6 +3206,11 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 }
 @media (min-width:1700px){.sfhost.prep .lbhead .qr{width:176px;height:176px} .sfhost.prep .lbcode{font-size:62px} .sfhost .sbcol .sbrow{min-height:44px} .sbn b{font-size:14.5px} .sbn small{font-size:12px} .wch h3{font-size:18px} .sfhost .mapcard .mperks{font-size:13.5px}}
 @media (max-width:999px){.wclk .wstart,.wtools{margin-left:0}}
+/* an older projector or a small laptop, 1000 to 1199 px wide: the room card gives its room to the seats and the map */
+@media (min-width:1000px) and (max-width:1199px){
+  .wlob:not(.two){grid-template-columns:minmax(0,.74fr) minmax(0,1.2fr) minmax(0,1.1fr)} .wclk+.wlob:not(.two){grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.66fr)}
+  .sfhost.prep .lbhead{gap:12px} .sfhost.prep .lbhead .qr{width:96px;height:96px} .sfhost.prep .lbcode{font-size:32px;letter-spacing:.06em} .wmap{max-width:50%} .sfhost .sbcol .sbrow{gap:6px;padding-right:4px} .sbp,.wclk+.wlob .wsub .note{display:none}
+}
 @media (max-width:560px){.wmr{flex-direction:column} .wmap{max-width:100%;width:100%;height:auto} .wmc{width:100%} .wbots{grid-template-columns:1fr} .wsteps,.sfhost .sbcol.wide{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .sfhost .sbcol.wide{grid-template-columns:minmax(0,1fr)} .wstages li+li::before{display:none} .wstages li{padding:4px 6px}}
 /* a short laptop screen: the whole lobby and the planning board stay on it */
 @media (min-width:1000px) and (max-height:760px){
@@ -3181,7 +3231,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .cnow{position:absolute;left:calc(var(--ix) * var(--c));top:calc((var(--iy) + .07) * var(--c));transform:translateX(-50%);font-style:normal;font-weight:800;line-height:1;white-space:nowrap}
 .cnow{font-size:max(11px,calc(var(--c) * .2));color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000}
 .mini.pmap:has(>.coords){--c:calc(100cqw / var(--mw,16.5));overflow:visible;margin:19px;box-shadow:0 0 0 18px #0b0f19,0 0 0 19px #2a3346,0 8px 24px 18px rgba(0,0,0,.35)}
-.pstd .pmap.big:has(>.coords){width:calc(100% - 38px);margin:19px auto}
+.pstd .pmap.big:has(>.coords){width:calc(100% - 38px);margin:19px auto;max-width:calc((100vh - var(--pmh) - var(--pin,0px) - 28px - var(--pfx,0px)) * 1.3293)}   /* the frame's own height comes off the map, and --pfx (fitRoom in plan.js) is what a taller band takes */
 .mini.pmap>.coords{--c:calc(100cqw / 16.5)}
 /* the coordinate in the detail pane, in the same corner of every card */
 .cb-sel{position:relative}
@@ -3198,3 +3248,59 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 @media (min-width:1001px) and (max-height:960px){.ccard{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center} .ccard>.cchead,.ccard>.schopt{grid-column:1/-1} .ccard>.ctgt{grid-area:2/1;margin:0} .ccard>.schopt{grid-row:3;margin-top:4px} .ccard .recb{grid-area:2/2;min-height:28px;margin:0;padding:0 4px;font-size:14px;width:136px;white-space:nowrap} .ccard.ccard{padding-block:6px} .ccard>.cchead{min-height:22px}}
 /* why a tile can't take the building */
 .maptip.bad{border-color:#f5a524;color:#fbbf24;max-width:290px;white-space:normal} .maptip.bad .tipwhy{display:block;white-space:normal;color:#fff;font-size:12.5px;font-weight:600;line-height:1.35}
+/* flags at the head of a side's heading, in place of a colored dot */
+.score .sc>.kflag{height:22px}
+.ph .kflag{height:18px} .stfh .kflag,.aarmaps figcaption .kflag,.fxday .dn .kflag{height:15px} .coal small .kflag{width:auto;height:13px;border-radius:2px;vertical-align:-2px;margin-right:6px}
+
+/* ---------- A short laptop window (a 1366 x 768 screen less the browser's own bars; full game review, 1 Jan 2027) ----------
+   Your day 1 forces stands beside the planning map, so the map keeps the height, and the cards at the right take the
+   width the map can't use. */
+@media (min-width:1280px) and (max-height:760px){
+  .pstd{grid-template-columns:clamp(250px,19vw,300px) minmax(0,1fr) clamp(340px,27vw,410px)}
+  .pstd:has(.d1force){--pmh:232px}
+  .pmapc:has(>.d1force){display:grid;grid-template-columns:minmax(0,1fr) 158px;gap:8px;align-items:start}
+  .pmapc>.d1force{grid-area:1/2;display:block;margin:0;padding:7px 8px}
+  .pmapc>.d1force .d1head{max-width:none;margin-bottom:6px}
+  .pmapc>.d1force .d1cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .pmapc>.d1force :is(.d1seat,.d1row){display:contents} .pmapc>.d1force .d1s{display:none} .pmapc>.d1force .d1u{width:auto}
+  .pside .eschs{grid-template-columns:repeat(3,minmax(0,1fr))}
+  /* the talent tree isn't a map, so it takes all the width there is */
+  .pstd:has(.modtree){grid-template-columns:clamp(250px,19vw,300px) minmax(0,1fr)} .pstd:has(.modtree)>.pside{display:none}
+  .modtree{max-width:none;aspect-ratio:auto;height:calc(100vh - var(--pmh) - var(--pin,0px) - var(--pfx,0px))}
+}
+/* the talent tree in a low, wide window: flatter tiles, so the names fit on them */
+@container fd (min-width:560px) and (max-height:520px){
+  .rtree{--rw:min(calc((100cqw - 56px) / 3),calc((100cqh - 124px) / 4 * 2.9));gap:0 18px} .rt{aspect-ratio:2.9} .rln{height:9px}
+  .rnm{font-size:12.5px;padding:12px 40px 4px 8px} .rbr h4{font-size:13.5px;margin-bottom:5px} .ttbody.tree{padding:4px 8px 6px}
+}
+/* the smallest laptop windows: the steps' cards close up so each step still fits */
+@media (min-width:1001px) and (max-height:700px){
+  .pintro{min-height:40px;padding-block:3px} .planroom{--pin:34px} .pintro h2{font-size:19px} .pintro p{line-height:1.22}
+  .tinfo{min-height:190px} .tipbox{padding:8px 10px;gap:5px} .tipbox .upic{aspect-ratio:2.5} .tipbox .utx{font-size:14px} .tipbox h4{font-size:17px}
+  .tkb{padding:4px 8px}
+  .pside .ecard{margin-bottom:6px}
+  .ccard{grid-template-columns:auto minmax(0,1fr) auto;column-gap:8px} .ccard>.cchead{grid-area:1/1/2/3} .ccard .recb{grid-area:1/3;width:132px;min-height:26px} .ccard>.ctgt{grid-area:2/1} .ccard>.schopt{grid-area:2/2/3/4;margin-top:4px} .ccard>.schopt button{min-height:28px;padding-block:3px}
+  .dcpic img{min-height:52px;max-height:58px} .dcards{gap:5px}
+}
+/* Seat and test screens on a laptop (full game review, 2 Jan 2027): at 1536 px, a 1080p laptop at 125%, the row over the
+   map covered the clock, and narrower it covered the day too. Under 1500 px it drops what its bar or a click already
+   says: the XP count sits under its bar, the COA picture is shorter, the room tag keeps only its code and Connected is
+   a green dot (any other state keeps its words). fitHead in ui.js sets the size of what is left. */
+@media (min-width:1000px) and (max-width:1499px){
+  .sfgame:not(.sfhost) #roomTxt span{display:none}
+  .sfgame:not(.sfhost) .net.live{width:11px;height:11px;border-radius:50%;background:var(--d250-go);font-size:0;flex:none}
+  .sfgame:not(.sfhost) .mebadge.coabadge img{width:50px}
+  .sfgame:not(.sfhost) .scorewrap .rpt .xpb>b{display:none}
+}
+/* the Modernization card's XP count ran into its arrow in the narrowest right panels; the bar says the same */
+@media (min-width:1000px) and (max-width:1339px){.sfgame:not(.sfhost) .acard .xpb>b{display:none}}
+@media (min-width:1000px) and (max-width:1199px){
+  .sfgame:not(.sfhost) #roomTxt{display:none}
+  .sfgame:not(.sfhost) .scorewrap .metop .mebadge:not(.coabadge) img{display:none}
+}
+/* the three phases fit a short laptop window without scrolling (full game review, 2 Jan 2027) */
+@media (min-width:1001px) and (max-height:660px){.phases{margin-top:8px} .phase>img{max-height:20vh} .phase>div{padding:8px 14px 10px} .phase h3{font-size:21px} .phase ul{font-size:13.5px} .phase li{margin:2px 0}}
+@media (min-width:1001px) and (max-width:1199px){.phase h3{font-size:21px} .phase h3 small{font-size:13px} .phase p{font-size:15px} .phase ul{font-size:13.5px;line-height:1.35} .phase>img{max-height:22vh}}
+/* the White Cell's two score rows at small laptop widths: the XP bar says its count, which leaves room for spending still
+   waiting on the day's end ("10 - 8 approved") (full game review, 2 Jan 2027) */
+@media (min-width:1000px) and (max-width:1339px){.sfhost:not(.prep) .scorewrap .rpt .xpb>b,.sfhost:not(.prep) #roomTxt{display:none}}

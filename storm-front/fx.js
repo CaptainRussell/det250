@@ -53,6 +53,10 @@ function flush() { holding = false; lived = []; var p = pendingScore; pendingSco
 /* Screens that keep something back during a playback (an island's new holder) redraw when it ends. */
 function onIdle(f) { if (idle.indexOf(f) < 0) idle.push(f); }
 function busy() { return !!run || holding; }
+/* No spoilers at the end either (1 Jan 2027): the results arrive before the last day plays, so the match is over on a
+   screen only once that playback has ended. Until then the page looks like any other day's; a replay later doesn't undo it. */
+var endSeen = false, carding = false;   /* carding: the Day N done card is still up, so the result waits for it too */
+function ended(over) { if (!over) endSeen = false; else if (!busy() && !carding) endSeen = true; return !!over && endSeen; }
 /* What a new building or upgrade changes on the map waits for its own moment in the playback (Captain Russell,
    23 Dec 2026): a map registers {map, start, open}; start puts the day's new sight back under the fog, open(e) shows
    what event e added and returns {cells, origins, label, r} for the reveal, or null when e changes nothing on the map. An island
@@ -1004,10 +1008,11 @@ function play(map, events, opts) {
     while (layer.firstChild) layer.removeChild(layer.firstChild);
     host.querySelectorAll(":scope > .fxcard, :scope > .fxodds").forEach(function (d) { d.remove(); });
     cap.classList.remove("under");
+    var card = !me.skip && !!list.length && opts.card !== false; carding = card;
     flush();
     /* The day ends on a short summary card unless the playback was skipped (clarity pass, 21 Dec 2026). */
-    if (me.skip || !list.length) { cap.hidden = true; if (opts.done) opts.done(); return; }
-    return dayCard(me, events, side, st).then(function () { if (!run) cap.hidden = true; if (opts.done) opts.done(); });
+    if (!card) { cap.hidden = true; if (opts.done) opts.done(); return; }   /* an inject released during the day isn't a day done */
+    return dayCard(me, events, side, st).then(function () { carding = false; if (!run) cap.hidden = true; if (opts.done) opts.done(); });
   }
   return chain.then(finish, function (err) { finish(); if (root.console) console.error(err); });
 }
@@ -1075,7 +1080,7 @@ function dayCard(r, events, side, st) {
   } else {
     html += '<div class="dg two"><span></span><small>Points</small><small>Destroyed</small><small>Lost</small><small>Islands</small>' +
       sides.map(function (s, j) { var o = d.s[s];
-        return '<span class="dn ' + s + '"><i class="dot ' + s + '"></i>' + esc(NAME[s]) + "</span>" + stat(sg(o.vp), "", "vp " + s, j * 4) + stat(o.kills, "", "", j * 4 + 1) +
+        return '<span class="dn ' + s + '">' + (root.SFUI && SFUI.flag ? SFUI.flag(s) : "") + esc(NAME[s]) + "</span>" + stat(sg(o.vp), "", "vp " + s, j * 4) + stat(o.kills, "", "", j * 4 + 1) +
           stat(o.lost, "", "", j * 4 + 2) + stat(Object.keys(o.isl).length, "", "", j * 4 + 3);
       }).join("") + "</div>";
   }
@@ -1251,7 +1256,7 @@ function score(el, vp, extra, sides) {
   sides = sides || E.SIDES;
   var doIt = function () {
     var prev = el._vp, html = sides.map(function (s) {
-      return '<span class="sc ' + s + '" role="button" tabindex="0" data-stat="vp:' + s + '"><b>' + NAME[s] + "</b> " + vpi(s, true) + '<span class="vpn" data-s="' + s + '">' + vp[s] + "</span>" + ((extra && extra[s]) || "") + "</span>";
+      return '<span class="sc ' + s + '" role="button" tabindex="0" data-stat="vp:' + s + '" aria-label="' + NAME[s] + ", " + vp[s] + ' Victory Points">' + (root.SFUI && SFUI.flag ? SFUI.flag(s) : "<b>" + NAME[s] + "</b>") + " " + vpi(s, true) + '<span class="vpn" data-s="' + s + '">' + vp[s] + "</span>" + ((extra && extra[s]) || "") + "</span>";
     }).join("");
     if (html === el._html) return;
     el._html = html; el.innerHTML = html; el._vp = {usa: vp.usa, china: vp.china};
@@ -1329,5 +1334,5 @@ function gameOver(res, vp) {
   setTimeout(function () { o.classList.add("out"); setTimeout(function () { o.remove(); }, 500); }, 3600);
 }
 
-root.SFFX = {restack: restack, hold: hold, onIdle: onIdle, onOpen: onOpen, busy: busy, satPhoto: satPhoto, cyberAttack: cyberAttack, intelReveal: intelReveal, play: play, stop: stop, playing: playing, banner: banner, stamp: stamp, score: score, supply: supply, gameOver: gameOver, calm: calm};
+root.SFFX = {restack: restack, hold: hold, onIdle: onIdle, onOpen: onOpen, busy: busy, ended: ended, satPhoto: satPhoto, cyberAttack: cyberAttack, intelReveal: intelReveal, play: play, stop: stop, playing: playing, banner: banner, stamp: stamp, score: score, supply: supply, gameOver: gameOver, calm: calm};
 })(window);
