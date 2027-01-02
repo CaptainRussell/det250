@@ -1146,6 +1146,13 @@ function make(cfg) {
     var found = us.filter(function (u) { return n.units.indexOf(u.id) >= 0; }).map(function (u) { return [u.x, u.y]; });
     return found.length ? {cells: found, origins: [], label: "SIGNALS INTELLIGENCE: MISSILES FOUND"} : null;
   }
+  /* on a phone the map is wider than the screen, so it opens on your own Main Base instead of its left edge (1 Jan 2027) */
+  function openOnBase(g, sd) {
+    var box = els.map.parentNode, b = sd && g.bases[Object.keys(g.bases).filter(function (k) { return g.bases[k].side === sd && g.bases[k].kind === "main"; })[0]]; if (!b || !box) return;
+    var k = sd + b.x + "," + b.y + E.mapKey(); if (ui._onBase === k || box.scrollWidth <= box.clientWidth + 4) return;
+    var c = els.map.querySelector('.cell[data-x="' + b.x + '"][data-y="' + b.y + '"]'); if (!c) return;
+    ui._onBase = k; box.scrollLeft += c.getBoundingClientRect().left + c.offsetWidth / 2 - box.getBoundingClientRect().left - box.clientWidth / 2;
+  }
   function drawMap() {
     if (!ui._open && els.map && root.SFFX && root.SFFX.onOpen) {
       ui._open = true;
@@ -1348,6 +1355,7 @@ function make(cfg) {
       return '<span class="wflag ' + q + '" style="--ix:' + p[0].toFixed(3) + ";--iy:" + p[1].toFixed(3) + '">' + img(flagArt(q), "", "") + "<b>" + esc(NAME[q]) + "</b></span>"; }).join("") + "</div>" : "";
     els.map.innerHTML = terrainSvg() + html + coordFrame() + wfl + '<div class="cls" aria-hidden="true">' + tops + '</div><div class="inames" aria-hidden="true">' + seaLabel() + inames + fxLabs + "</div>" + (cfg.overlayExtra ? cfg.overlayExtra(CELL) : "") + overlay() + plans();
     coordShow();
+    if (root.innerWidth < 1000) openOnBase(g, sd);
     if (busyFx() && SFFX.restack) SFFX.restack();   /* a stack count leaves out a unit still on its way */
     flyPlans();
   }

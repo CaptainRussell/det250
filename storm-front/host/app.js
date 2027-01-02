@@ -562,7 +562,7 @@ PL.st.show = true;
 function coaLine(p, s, btn) {
   var c = SFPlan.pickedCoa(p), pk = E.perkInfo(SFPlan.activePerk(p));
   return c ? '<span class="coal">' + SFUI.img(SFPlan.SCH[c.sch].art, "", "") + "<span><small>COA locked in</small><b>" + esc(SFPlan.schName(c.sch)) + "</b><small>" + esc(SFPlan.optText(s, SFPlan.basesOf(p, s), c.sch, c.opt)) + " · " + (pk ? "Perk: " + esc(pk.name) : "No perk yet") + "</small></span>" + (btn || "") + "</span>"
-    : '<span class="coal none"><small>COA not locked in yet</small>' + (btn || "") + "</span>";
+    : '<span class="coal none"><small>' + (H.phase === "lobby" || H.phase === "plan" ? "COA not locked in yet" : "No COA or perk locked in") + "</small>" + (btn || "") + "</span>";
 }
 /* The White Cell layout (Captain Russell, 28 Dec 2026: each part clear at a glance, with a graphic on each). The lobby is
    four numbered cards: cadets join, fill the seats, pick the map, start planning. Planning is a clock bar over one card

@@ -2309,6 +2309,8 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .mmore>summary{cursor:pointer;list-style:none;white-space:nowrap;font-weight:800;color:var(--d250-pick)} .mmore>summary::-webkit-details-marker{display:none}
 .mmore>summary:hover,.mmore[open]>summary{background:var(--d250-pick);color:var(--d250-on-pick)}
 @media (max-width:999px){.mapnotes{display:flex;flex-wrap:wrap;gap:6px} .mnote{line-height:1.4;padding:6px 11px}}
+/* on a phone Drop pin and Threats get their own row under the map and its notes, so they cover neither (1 Jan 2027) */
+@media (max-width:999px){.mapcol>.mapbtns{position:static;margin-top:8px}}
 @media (min-width:1000px){
   .sfgame .layout.game>.mapcol{flex-direction:column}
   .layout.game>.mapcol{gap:8px}
@@ -2665,7 +2667,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 }
 @media (max-width:999px){
   .sfhost .layout{grid-template-columns:minmax(0,1fr)} .sfhost .panel{min-width:0}
-  .sfhost .coal,.sfhost .lbhead,.sfhost .brow{flex-wrap:wrap} .sfhost .brow>span{min-width:0;flex:1 1 100%}
+  .sfhost .coal,.sfhost .lbhead,.sfhost .brow{flex-wrap:wrap} .sfhost .brow>span{min-width:0;flex:1 1 100%} .sfhost .coal>span{flex:1 1 150px}
   .sfhost .seg,.sfhost .scorewrap{max-width:100%}
 }
 @media (max-width:999px){.sfhost .mewrap,.sfhost .mewrap>*{flex-wrap:wrap;max-width:100%;min-width:0} .sfhost .mewrap .supply{white-space:normal}}
@@ -2684,7 +2686,9 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .sfdoc.full .sfdoc-in:has(.planroom)>.row{position:fixed;z-index:6;right:max(22px,calc((100vw - 1960px) / 2 + 22px));bottom:0;height:60px;margin:0;padding:0;background:none;align-items:center}
 .sfdoc.full .sfdoc-in:has(.planroom)>.row.waiting{display:none}
 .sfdoc.full .sfdoc-in:has(.prbar .prgo)>.row{right:auto;left:22px}
-@media (max-width:640px){.prbar{gap:10px;padding:0 14px}.sfdoc.full .prbar .prgo,.sfdoc.full .sfdoc-in:has(.planroom)>.row .btn{width:calc(50vw - 19px);padding:4px 8px;font-size:14.5px;line-height:1.15}.sfdoc.full .sfdoc-in:has(.prbar .prgo)>.row{left:14px}.prhint{font-size:12.5px;line-height:1.2}}
+/* a finished plan: its note sits beside the Go to the map button, never behind it (1 Jan 2027) */
+.sfdoc.full .sfdoc-in:has(>.row:not(.waiting)) .prbar:not(:has(.prgo)) .prhint{margin-right:calc(clamp(200px,20vw,320px) + 16px)}
+@media (max-width:640px){.prbar{gap:10px;padding:0 14px}.sfdoc.full .prbar .prgo,.sfdoc.full .sfdoc-in:has(.planroom)>.row .btn{width:calc(50vw - 19px);padding:4px 8px;font-size:14.5px;line-height:1.15}.sfdoc.full .sfdoc-in:has(.prbar .prgo)>.row{left:14px}.prhint{font-size:12.5px;line-height:1.2}.sfdoc.full .sfdoc-in:has(>.row:not(.waiting)) .prbar:not(:has(.prgo)) .prhint{margin-right:calc(50vw - 9px)}}
 /* the detail pane: a tile's card takes the ground card's place */
 .tipbox{display:none;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--d250-line-strong);border-radius:12px;background:var(--d250-surface-2)}
 .tpanel.tip>.tipbox{display:flex}
