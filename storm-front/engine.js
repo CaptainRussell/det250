@@ -1476,8 +1476,8 @@ function catalog(st, side) {
 }
 /* The supply a day will bring in, with the reasons (for the seat screens and the resolve step). */
 /* Income comes from what the side holds (Captain Russell, 20 Dec 2026: tied to the bases, not for existing):
-   supply from the Main Base, each Outpost with an open runway, the islands and
-   depots; XP every day and from each island held. Pass the day's main effort to count Logistics or Research. */
+   supply from the Main Base, the islands it claims and its Supply depots (an Outpost pays nothing by itself, 27 Dec 2026);
+   XP every day and from each island claimed. Pass the day's main effort to count Logistics or Research. */
 /* Logistics, Research and Show of force (1 Victory Point; Captain Russell, 24 Dec 2026) pay out the moment the A5/A9 locks them in (Captain Russell, 21 Dec 2026: like Afterburners and
    Intelligence, which work at once). */
 function focusPaid(st, side) { return !!(st.mePaid && st.mePaid[side] === st.turn); }
