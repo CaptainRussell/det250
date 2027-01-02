@@ -28,7 +28,7 @@ function open(n, setup) {
 /* only the match on screen makes sound */
 function show() {
   D.list.forEach(function (n) { var f = frames[n], on = n === D.cur; f.classList.toggle("on", on); f.tabIndex = on ? 0 : -1;
-    try { f.contentWindow.SFSound.mute(!on); } catch (e) {} });
+    try { f.contentWindow.SFSound.mute(!on); if (on) f.contentWindow.SFHost.shown(); } catch (e) {} });
 }
 function pick(n) { D.cur = n; save(); show(); draw(); }
 

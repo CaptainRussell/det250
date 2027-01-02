@@ -67,6 +67,7 @@ function stateFor(cid) {
   /* the lobby gets seats only: no map, units or plan until the White Cell starts planning (Captain Russell, 20 Dec 2026) */
   if (sd) s.side = sd;
   if (sd && H.phase !== "lobby") {
+    var same = oneGo && oneGo[sd]; if (same) return Object.assign(s, same);
     s.view = E.view(lookGame(sd), sd, H.drafts[sd], H.drafts[E.OTHER[sd]]);
     s.draft = H.drafts[sd];
     s.requests = H.requests[sd];
@@ -78,6 +79,7 @@ function stateFor(cid) {
         moe: (function () { var o = {}; o[sd] = (H.game.moe || {})[sd] || []; return o; })(),
         me: (function () { var o = {}; o[sd] = H.game.history.map(function (h) { return h.orders[sd] ? h.orders[sd].mainEffort : null; }); return o; })()}, snaps: H.snaps,
       events: [null].concat(H.turns.map(function (t) { return E.eventsFor(H.game, t.events, sd); }))};
+    if (oneGo) { same = oneGo[sd] = {}; ["view", "draft", "requests", "events", "lastTurn", "plan", "aar"].forEach(function (k) { if (k in s) same[k] = s[k]; }); }
   }
   return s;
 }
@@ -225,7 +227,28 @@ function moveRoom(m) {
   return true;
 }
 var frozen = false;   /* leaving for another match, or this match is open in another tab: nothing here runs it any more */
-function pushAll() { Object.keys(H.clients).forEach(push); save(); render(); }
+function pushAll() { pushEach(); save(); render(); }
+/* the seats of one side see the same match, so each side's view is worked out once per round of updates */
+var oneGo = null;
+function pushEach() { oneGo = {}; try { Object.keys(H.clients).forEach(push); } finally { oneGo = null; } }
+/* One laptop can run five matches with 60 seats (desk/), so it can't redraw and save everything for every click (2 Jan 2027: late in
+   a match it froze for seconds when everyone clicked at once). Whoever sent an order gets the answer at once. Everyone else, the save
+   and this screen follow together, a fifth of a second apart at most, or longer on a slow laptop. A match that isn't on the desk's
+   screen waits to redraw until it is picked (SFHost.shown). */
+var soonT = 0, soonAt = 0, soonCost = 0, stale = false;
+function pushSoon(cid) {
+  var wait = soonAt + Math.max(200, 3 * soonCost) - performance.now();
+  if (wait <= 0) return pushNow();
+  push(cid);
+  if (!soonT) soonT = setTimeout(pushNow, wait);
+}
+function pushNow() {
+  clearTimeout(soonT); soonT = 0; if (frozen) return;
+  var t = performance.now(); pushEach(); save();
+  if (!DESK || window.frameElement.classList.contains("on")) render(); else stale = true;
+  soonAt = performance.now(); soonCost = soonAt - t;
+}
+addEventListener("pagehide", function () { if (soonT && !frozen) save(); });   /* a refresh right after an order still keeps it */
 function err(cid, text) { if (net) net.send(cid, {t: "err", text: text}); }
 
 function onMsg(cid, m) {
@@ -275,7 +298,7 @@ function onMsg(cid, m) {
     /* the Main Base shows on the White Cell map once the staff locks it in, never before (Captain Russell, 20 Dec 2026) */
     if (m.path === "step" && H.game.turn === 1 && SFPlan.fix(H.plans[sd]).step > SFPlan.SI.bases) E.setBases(H.game, sd, SFPlan.basesOf(H.plans[sd], sd));
     tpPick();
-    return pushAll();
+    return pushSoon(cid);
   }
   var playing = H.phase === "orders";
   if (m.t === "request") {
@@ -285,12 +308,12 @@ function onMsg(cid, m) {
     H.requests[sd].push({id: "q" + now().toString(36) + Math.floor(Math.random() * 99), item: String(en.item), at: en.at ? String(en.at) : null, unit: en.unit ? String(en.unit) : null,
       who: c.name, seat: mine.map(function (k) { return SFUI.SEAT_NAME[k.split(":")[1]].split(" /")[0]; }).join(", ")});
     if (H.requests[sd].length > 20) H.requests[sd].shift();
-    return pushAll();
+    return pushSoon(cid);
   }
   if (m.t === "reqdone") {
     if (H.seats[sd + ":A4/A7"] !== cid) return err(cid, "Only A4/A7 works the request queue.");
     H.requests[sd] = H.requests[sd].filter(function (q) { return q.id !== m.id; });
-    return pushAll();
+    return pushSoon(cid);
   }
   if (!playing) return err(cid, H.phase === "lobby" ? "Orders open when day 1 starts." : "Orders are closed until the next day starts.");
   if (m.t === "patch") {
@@ -328,7 +351,7 @@ function onMsg(cid, m) {
     learnNow(sd);
     allyNow(sd); cyberNow(sd);
     satNow(sd); tpApprove(sd);
-    return pushAll();
+    return pushSoon(cid);
   }
 }
 /* ---------- test players (computer staff in open seats, for solo testing) ---------- */
@@ -725,8 +748,10 @@ function benchUrl() { var u = new URL("../bench/", location.href); u.searchParam
 function joinUrl() {
   var u = new URL("../play/", location.href); u.search = "?room=" + H.code + (LOCAL ? "&local=1" : ""); return u.href;
 }
+var qrs = {};   /* drawn once per link, not on every redraw */
 function qr(text) {
-  try { var q = window.qrcode(0, "M"); q.addData(text); q.make(); return q.createDataURL(5, 2); } catch (e) { return ""; }
+  if (qrs[text]) return qrs[text];
+  try { var q = window.qrcode(0, "M"); q.addData(text); q.make(); return (qrs[text] = q.createDataURL(5, 2)); } catch (e) { return ""; }
 }
 function clockTxt(ms) { if (ms == null) return "--:--"; var s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
 function drawClock() {
@@ -1012,6 +1037,7 @@ $("legend").innerHTML = SFUI.legendHtml();
 
 /* What desk/ reads and does for this match, called straight from the page around it (same site) */
 window.SFHost = {
+  shown: function () { if (stale && !frozen) { stale = false; render(); } },
   info: function () {
     var seated = E.SIDES.length * SEAT_IDS.length, filled = Object.keys(H.seats).filter(function (k) { return H.clients[H.seats[k]]; }).length, busy = SFFX.busy(),
       off = Object.keys(H.seats).filter(function (k) { return quiet(H.seats[k]) > 75000; }).length, ph = H.phase, note = "";
@@ -1132,8 +1158,8 @@ if (WATCHING) {
   var LOCK = "storm-front-host" + SLOT, SEIZE = "d250-storm-front-seize" + SLOT;
   var openRoom = function () {
     frozen = false;
-    net = window.SFNet.host(H.code, {onMsg: onMsg, onStatus: status, onOpen: function () { Object.keys(H.clients).forEach(push); }});
-    setTimeout(function () { Object.keys(H.clients).forEach(push); }, 300);
+    net = window.SFNet.host(H.code, {onMsg: onMsg, onStatus: status, onOpen: pushEach});
+    setTimeout(pushEach, 300);
   };
   var elsewhere = function () {
     frozen = true; save = function () {}; SFFX.stop(); document.documentElement.classList.add("elsewhere");
@@ -1144,7 +1170,7 @@ if (WATCHING) {
     navigator.locks.request(LOCK, steal ? {steal: true} : {ifAvailable: true}, function (lock) {
       if (!lock) { if (last) elsewhere(); return; }
       claimed = true; openRoom(); return new Promise(function () {});
-    }).catch(function () { if (claimed) { location.reload(); } });   /* another tab took it over */
+    }).catch(function () { if (claimed) { frozen = true; location.reload(); } });   /* another tab took it over */
   };
   frozen = true;
   if (!navigator.locks) openRoom();
