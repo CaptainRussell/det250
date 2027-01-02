@@ -61,6 +61,8 @@ var ui = SFUI.make({
   focusNote: function () { return side() ? PL.callNote() : ""; },
   onPanel: function (act, t) {
     if (act && act.indexOf("p-") === 0) { PL.act(act, t); save(); return; }
+    if (act === "savegame") return saveGame();
+    if (act === "loadgame") return $("loadFile").click();
     if (act === "watch") { S.view = t.dataset.val; S.seat = null; S.watch = true; ui.sel = null; ui.pick = null; save(); return render(); }
     if (act === "days") { if (E.setDays(S.game, t.value)) { save(); render(); } return; }
     if (act === "inject") { var r = E.releaseInject(S.game); S.game = r.state; S.events = S.events.concat(r.events); if (S.turnEvents.length > 1) S.turnEvents[S.turnEvents.length - 1] = S.events; if (S.game.over) S.snaps.push(SFPlan.snap(S.game)); save(); ui.released(); SFFX.hold(); render(); watch(!!S.game.over, r.events); }
@@ -71,6 +73,39 @@ var ui = SFUI.make({
   pin: function () {}, pinSeat: function () { return S.seat || "JFACC"; },
   after: function () { drawTop(); save(); }
 });
+
+/* Saved games (Jan 2027): the same file the White Cell console saves and loads, so a match can move from the room to this one screen
+   when the network won't connect the seats, and back. */
+var fileMsg = "";
+function saveGame() {
+  var g = S.game, d = new Date(), two = function (n) { return String(n).padStart(2, "0"); }, mp = g.map, over = !!g.over, begun = S.snaps.length > 1;
+  var m = Object.assign({secs: 180, seats: {}}, S.keep, {v: 2, game: g, phase: over ? "over" : begun ? "orders" : "lobby", mapPick: mp ? {kind: "random", layout: mp.layout || "", n: mp.n || ""} : {kind: "classic", layout: "", n: ""},
+    drafts: S.orders, events: S.events, turns: S.turnEvents.slice(1).map(function (e, i) { return {turn: i + 1, orders: {}, events: e}; }), plans: S.plans, snaps: S.snaps});
+  m.left = m.secs * 1000;
+  var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({app: "storm-front", kind: "saved-game", saved: d.toISOString(), match: m})], {type: "application/json"}));
+  a.download = "storm-front-test-" + (begun ? "day" + g.turn : "lobby") + "-" + d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()) + ".json";
+  document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+/* the match in a saved file, or a sentence on what is wrong with it */
+function readSave(text) {
+  var f, now = S.game; try { f = JSON.parse(text, function (k, v) { return typeof v === "string" ? v.replace(/</g, "\u2039") : v; }); } catch (e) { f = null; }   /* no markup from a file */
+  var m = f && f.app === "storm-front" && f.kind === "saved-game" && f.match;
+  if (!m || !m.game) return "That file isn't a saved Storm Front game.";
+  if (m.v !== 2 || m.game.v !== 1 || !m.game.upgrades || !E.mapFits(m.game)) return "That game was saved on an older version of Storm Front and can't be opened any more.";
+  try {
+    E.useMap(m.game.map, m.game.perks, m.game.turns);
+    var dr = m.drafts || {}, s = upgrade({game: m.game, orders: {usa: Object.assign(blank(), dr.usa), china: Object.assign(blank(), dr.china)}, view: "white", events: m.events || [], showMoves: false,
+      plans: m.plans, snaps: m.snaps, turnEvents: [null].concat((m.turns || []).map(function (t) { return t.events || []; }))});
+    E.SIDES.forEach(function (sd) { E.view(s.game, sd, s.orders[sd], s.orders[E.OTHER[sd]]); });
+    /* who held which seat, the room code and the clocks go back into the file if the match moves to a White Cell laptop again */
+    s.keep = {}; ["code", "hold", "seats", "secs", "planSecs", "tpLevel", "tpStyle", "quick", "auto"].forEach(function (k) { if (m[k] !== undefined) s.keep[k] = m[k]; });
+    return s;
+  } catch (e) { E.useMap(now.map, now.perks, now.turns); return "That file is damaged and can't be opened."; }
+}
+function loadGame(text) {
+  var s = readSave(text); if (typeof s === "string") { fileMsg = s; return render(); }
+  SFFX.stop(); fileMsg = ""; S = s; S.mapKind = S.game.map ? "any" : ""; $("mapSel").value = S.mapKind; ui.sel = null; ui.pick = null; save(); render();
+}
 
 function headHtml(sd) {
   return '<div class="phrow gdup"><h2 class="ph">' + SFUI.flag(sd) + NAME[sd] + (S.seat ? " " + esc(S.seat) : "") + ", day " + S.game.turn + "</h2>" + SFGuide.button(S.seat ? [S.seat] : [], sd, "Guide") + "</div>";
@@ -116,7 +151,8 @@ var PL = SFPlan.screen({
 PL.listen($("panel")); PL.listen($("coaTop"));
 var islWas = null;
 function whiteHtml() {
-  var g = S.game, h = '<h2 class="ph">White Cell view</h2><p class="note">Everything, with no fog. In a real match only the White Cell laptop shows this; each seat sees only its own side. Orders are given in the USA and China views.</p>';
+  var g = S.game, h = '<h2 class="ph">White Cell view</h2><p class="note">Everything, with no fog. In a real match only the White Cell laptop shows this; each seat sees only its own side. Orders are given in the USA and China views.</p>' +
+    '<div class="row"><button type="button" class="btn sm" data-act="savegame">Save game</button><button type="button" class="btn sm" data-act="loadgame">Load a saved game</button></div>' + (fileMsg ? '<p class="warn" role="alert">' + esc(fileMsg) + "</p>" : "");
   if (phase() === "plan") h += '<section class="card mapcard"><h3>Match length</h3>' + SFUI.daysRow(g.turns) + "</section>";
   h += '<section class="card"><h3>Inject deck</h3><p class="note">The game draws an inject every 2 or 3 days from day 4. ' + (g.deck || []).length + ' cards left; the next is hidden.</p><div class="row"><button type="button" class="btn sm" data-act="inject"' + (g.over ? " disabled" : "") + ">Release the next inject now</button></div></section>";
   h += whiteCoas();
@@ -213,6 +249,10 @@ $("resetBtn").addEventListener("click", function () {
 $("mapSel").addEventListener("change", function () { var v = S.view, mk = this.value; S = fresh(mk, S.game.turns); S.mapKind = mk; S.view = v; ui.sel = null; ui.pick = null; render(); });
 $("mapSel").value = S.mapKind || (S.game.map ? "any" : "");
 $("showMoves").addEventListener("change", function () { S.showMoves = this.checked; drawLog(); save(); });
+$("loadFile").addEventListener("change", function () {
+  var f = this.files[0]; this.value = ""; if (!f) return;
+  var r = new FileReader(); r.onload = function () { loadGame(String(r.result)); }; r.readAsText(f);
+});
 function hlFrom(li) { ui.highlight(li.dataset.at.split(",").map(Number)); }
 $("log").addEventListener("click", function (e) { var li = e.target.closest("li[data-at]"); if (li) hlFrom(li); });
 $("log").addEventListener("keydown", function (e) { if (e.key === "Enter") { var li = e.target.closest("li[data-at]"); if (li) hlFrom(li); } });

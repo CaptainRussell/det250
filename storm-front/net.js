@@ -52,20 +52,32 @@
       setTimeout(() => st('live'), 0);
       return api;
     }
-    let peer;
+    /* The room server only introduces a seat to this laptop; after that they talk directly. So when the server drops out in the
+       middle of a match (2 Jan 2027: every seat used to lose the game until it came back) the links stay up and only new people
+       have to wait. The same peer goes back to the server, which keeps the room code; one that never got through starts over. */
+    let peer, timer = 0, opened = false, tries = 0;
+    const linked = () => Object.keys(api.conns).some((k) => api.conns[k] && api.conns[k].open);
+    const again = (s) => {
+      st(s); clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (opened && !peer.destroyed && (linked() || tries++ < 3)) { try { peer.reconnect(); } catch (e) {} }
+        else { const old = peer; peer = null; try { old.destroy(); } catch (e) {} start(); }
+      }, 3000);
+    };
     const start = () => {
-      st('connecting');
-      peer = new root.Peer(PREFIX + code.toLowerCase(), { debug: 0 });
-      peer.on('open', () => { st('live'); h.onOpen && h.onOpen(); });
-      peer.on('connection', (conn) => {
+      st('connecting'); opened = false; tries = 0;
+      const p = peer = new root.Peer(PREFIX + code.toLowerCase(), { debug: 0 });
+      p.on('open', () => { if (p !== peer) return; clearTimeout(timer); opened = true; tries = 0; st('live'); h.onOpen && h.onOpen(); });
+      p.on('connection', (conn) => {
         const whole = joiner();
         conn.on('data', (d) => { if (!d || !d.cid) return; api.conns[d.cid] = conn; const m = whole(d); if (m) h.onMsg(String(d.cid).slice(0, 40), m); });
         conn.on('close', () => { for (const k in api.conns) if (api.conns[k] === conn) delete api.conns[k]; });
       });
-      peer.on('disconnected', () => { st('reconnecting'); try { peer.reconnect(); } catch (e) {} });
-      peer.on('error', (e) => {
-        if (e.type === 'unavailable-id') { st('reconnecting'); try { peer.destroy(); } catch (x) {} setTimeout(start, 4000); }
-        else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) { st('error'); try { peer.destroy(); } catch (x) {} setTimeout(start, 4000); }
+      p.on('disconnected', () => { if (p === peer) again('reconnecting'); });
+      p.on('error', (e) => {
+        if (p !== peer) return;
+        if (e.type === 'unavailable-id') again('reconnecting');
+        else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) again('error');
       });
     };
     start();
@@ -100,8 +112,9 @@
       if (!peer || peer.destroyed) {
         peer = new root.Peer({ debug: 0 });
         peer.on('open', open);
-        peer.on('error', (e) => { st('error'); if (!e || e.type !== 'peer-unavailable') fresh(); retry(3000); });
-        peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+        /* losing the room server doesn't matter while the link to the host is up (2 Jan 2027) */
+        peer.on('error', (e) => { if (conn && conn.open) return; st('error'); if (!e || e.type !== 'peer-unavailable') fresh(); retry(3000); });
+        peer.on('disconnected', () => { if (conn && conn.open) return; try { peer.reconnect(); } catch (e) {} });
       } else if (peer.open) open();
       else { fresh(); connect(); }
     };

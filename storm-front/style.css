@@ -1512,6 +1512,8 @@ button.mebadge{font:inherit;cursor:pointer;text-align:left} button.mebadge:hover
 .coal b{font-size:15px} .coal small{font-size:12px;color:var(--d250-soft)}
 .coal.none{opacity:.8}
 .coal .btn{flex:none}
+/* the one-screen test page's panel is narrow: the View as button goes under the text, not beside a thin strip of it */
+.sftest .coal{flex-wrap:wrap} .sftest .coal>span{flex:1 1 150px} .sftest .coal .btn{margin-left:82px} .sftest .coal.none .btn{margin-left:0}
 .pprog .coal{width:100%}
 .watchn{border-left:4px solid var(--d250-pick);padding-left:8px}
 @media (prefers-reduced-motion: reduce){.satfx .satglow{animation:none}}

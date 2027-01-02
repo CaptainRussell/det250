@@ -603,8 +603,13 @@ function secsSel() { return wPick("Minutes for orders each day", "secs", [[120, 
 function autoBox() { return '<label class="chk"><input type="checkbox" data-act="auto"' + (H.auto !== false ? " checked" : "") + "> Start each day automatically</label>"; }
 function saveBtn() { return wBtn("savegame", "save", "Save game"); }
 function pauseBtn() { return H.left != null ? wBtn("pause", "play", "Resume clock", "wbig") : wBtn("pause", "pause", "Pause clock"); }
+var netBad = 0, netT = 0;   /* since when the room server has been out of reach */
+function netOut() { return !!netBad && Date.now() - netBad > 20000; }
+function linked() { return !!(net && net.conns && Object.keys(net.conns).some(function (k) { return net.conns[k] && net.conns[k].open; })); }
 function banners() {
-  return (loadMsg ? '<p class="banner">' + esc(loadMsg) + "</p>" : "") +
+  return (netOut() && !WATCHING ? '<p class="banner">' + (linked() ? "The room server dropped out, so nobody new can join right now. Everyone who's already in can keep playing." :
+      "This laptop can't reach the room server, so nobody can join. Try another network, like a phone hotspot. If that doesn't work, press Save game, open Test Game and load that file there to play on one screen.") + "</p>" : "") +
+    (loadMsg ? '<p class="banner">' + esc(loadMsg) + "</p>" : "") +
     (saveFail ? '<p class="banner">This browser is out of storage, so a refresh would lose the match. Press Save game to keep it.</p>' : "") +
     (H.loaded && !WATCHING && H.phase === "lobby" ? '<p class="banner ok">Game loaded, with its map, seats and settings. Cadets join with room code <b>' + esc(H.code) + "</b>.</p>" : "") +
     (H.loaded && !WATCHING && H.phase !== "lobby" && H.phase !== "over" ? '<p class="banner ok">Game loaded. Everyone rejoins with room code <b>' + esc(H.code) + "</b> and gets their seat back." + (H.left != null ? " Resume the clock when they're in." : "") + "</p>" : "");
@@ -1056,7 +1061,14 @@ function wHello() {
 }
 var wcid = sessionStorage.getItem(WCID);
 if (WATCHING && !wcid) { wcid = "w" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); sessionStorage.setItem(WCID, wcid); }
-function status(s) { var el = $("netTxt"); el.textContent = {connecting: WATCHING ? "Connecting" : "Opening the room", live: "Room open", watch: "Connected", error: "Connection trouble, retrying", reconnecting: "Reconnecting"}[s] || s; el.className = "net " + (s === "watch" ? "live" : s); }
+function status(s) { var el = $("netTxt"); el.textContent = {connecting: WATCHING ? "Connecting" : "Opening the room", live: "Room open", watch: "Connected", error: "Connection trouble, retrying", reconnecting: "Reconnecting"}[s] || s; el.className = "net " + (s === "watch" ? "live" : s);
+  if (WATCHING) return;
+  /* the room server can't be reached (2 Jan 2027): after 20 seconds the console says what still works and what to do about it */
+  var was = netOut(); clearTimeout(netT);
+  netBad = s === "live" ? 0 : netBad || Date.now();
+  if (netBad && !netOut()) netT = setTimeout(function () { if (!frozen) render(); }, 20100 - (Date.now() - netBad));
+  if (was !== netOut()) render();
+}
 if (WATCHING) {
   $("resetBtn").hidden = true;
   if (WATCH.length !== 4) wCodeForm();
