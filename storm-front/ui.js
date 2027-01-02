@@ -1196,7 +1196,7 @@ function make(cfg) {
     function fxLab(k, name, c, edge) { var m = E.hexMid(c[0], c[1]); fxLabs += '<span class="fxname ' + k + (edge ? " " + edge : "") + '" style="--ix:' + m[0] + ";--iy:" + m[1] + '">' + name + "</span>"; }
     var overSea = function (cls, tip) { for (var sx = 0; sx < SC.w; sx++) for (var sy = 0; sy < SC.h; sy++) if (E.seaCell(sx, sy)) fxAdd(sx, sy, cls, tip); };
     effs.forEach(function (q) {
-      if (q.k === "typhoon") for (var td = q.to; td >= fxDay; td--) {   /* today last, so its tag is on top */
+      if (q.k === "typhoon") for (var td = Math.min(q.to, g.turns || q.to); td >= fxDay; td--) {   /* today last, so its tag is on top; never a day the match won't have */
         var ta = E.effectArea(q, td), now0 = td === fxDay;
         E.zoneCells(ta).forEach(function (c) { fxAdd(c[0], c[1], now0 ? "storm" : "stormnext", now0 ? "Typhoon today: an aircraft that ends the day here is lost" : "Typhoon on day " + td); });
         fxLab("typhoon" + (now0 ? "" : " next"), now0 ? "Typhoon" : "Day " + td, [ta[0], ta[1]]);
@@ -2171,7 +2171,7 @@ function make(cfg) {
     if (!sd || !O() || !(canBuyAny() || askable() || canTeam("learn"))) return "";
     var V = E.validate(st(), sd, O()), left = (st().supply[sd] || 0) - V.spend;
     var ready = shownCatalog(sd).filter(function (c) { return !c.locked && c.cost <= left && E.arrivalsFor(st(), sd, c.item.slice(5)).some(function (b) { return E.makeLeft(st(), sd, c.item.slice(5), b, O()) > 0; }); }).length;
-    return acard({art: img(itemArt("bld:sqops", sd), "", ""), title: "Force Development", act: "fdopen", on: !!(tt && tt.open && tt.tab !== "tree"),
+    return acard({art: img(itemArt("bld:sqops", sd), "", ""), title: "Force Development", act: "fdopen", on: !!(tt && tt.open && tt.tab !== "tree" && tt.tab !== "site"),
       status: '<span class="fdl">' + amt(left) + (ready ? "<span>" + ready + " available</span>" : "") + "</span>"});
   }
   function hintCard(sd, inner) {
@@ -3711,13 +3711,15 @@ function make(cfg) {
       '<p class="blk2">Opens up</p><p class="tdtx">' + esc(cat.filter(ofMain).map(function (q) { return q.name; }).join(", ")) + "</p>" +
       (!hov && ttDock() && !ttLook() ? '<p class="tdnote"><button type="button" class="btn sm go" data-act="ttgo" data-val="main">Open it</button></p>' : "") + "</div>";
   }
+  /* on the last day a purchase arrives after the match is over, so both windows say it (full game review, 2 Jan 2027) */
+  function lastDay() { var g = st(); return !g.over && g.turn >= g.turns; }
   function ttDraw() {
     if (!tt.open || !tt.el) return;
     tt.el.classList.toggle("site", tt.tab === "site");
     if (tt.tab === "site") {
       var bs = ttSide(), bu = unit(tt.unit); if (!bu) return;
       tt.el.setAttribute("aria-label", "Build");
-      tt.el.innerHTML = ecx('<div class="tthead"><span class="tti">' + HAMMER + "</span><b>Build</b>" + '<span class="ttleft"><span>' + amt(ttLeft(bs).sup) + '<small>supply left</small></span></span><button type="button" class="ttx" data-act="ttclose" aria-label="Close Build" title="Esc">×</button></div><div class="ttmain"><div class="ttbody">' + buildTiles(bu, bs) + "</div></div>");
+      tt.el.innerHTML = ecx('<div class="tthead"><span class="tti">' + HAMMER + "</span><b>Build</b>" + (lastDay() ? '<span class="ttsub">Last day: ' + (E.has(st(), bs, "rapidbase") ? "only an Outpost still pays" : "nothing built now opens in time") + ".</span>" : "") + '<span class="ttleft"><span>' + amt(ttLeft(bs).sup) + '<small>supply left</small></span></span><button type="button" class="ttx" data-act="ttclose" aria-label="Close Build" title="Esc">×</button></div><div class="ttmain"><div class="ttbody">' + buildTiles(bu, bs) + "</div></div>");
       return;
     }
     var sd = ttSide(), cat = E.catalog(st(), sd), left = ttLeft(sd), rel = ttRel(cat);
@@ -3739,7 +3741,7 @@ function make(cfg) {
     var tree = tt.tab === "tree", tsd = trSide(), own = !tt.foe || !cfg.side(), pk = tree && own ? E.perkInfo(E.perkOf(st(), tsd)) : null, ttl = tree ? "Modernization" : "Force Development";
     tt.el.setAttribute("aria-label", ttl);
     var h = '<div class="tthead"><span class="tti">' + (tree ? MOD_SVG : TREE_SVG) + "</span><b>" + ttl + "</b>" +
-      (ttLook() && !tree ? '<span class="ttsub">Look only until day 1.</span>' : "") +
+      (tree ? "" : lastDay() ? '<span class="ttsub">Last day: a unit made now arrives too late.</span>' : ttLook() ? '<span class="ttsub">Look only until day 1.</span>' : "") +
       (tree && cfg.side() ? '<span class="seg ttsw">' + [false, true].map(function (f) { return '<button type="button" class="' + (!!tt.foe === f ? "on" : "") + '" data-act="ttfoe" data-val="' + (f ? 1 : "") + '">' + (f ? "Enemy" : "You") + "</button>"; }).join("") + "</span>" : "") +
       (tree && own ? modXp(trSt(), tsd) : "") +
       /* the perk sits here since the Traits tab went (Captain Russell, 25 Dec 2026) */
