@@ -112,7 +112,7 @@ function pushWhite(cid) {
    and that person gets it back on joining. Computer seats stay computers. */
 var loadMsg = "", loadArmed = 0;
 function saveGame() {
-  var m = JSON.parse(JSON.stringify(H)), hold = Object.assign({}, H.hold), d = new Date(), day = H.phase === "plan" ? "planning" : "day" + H.game.turn;
+  var m = JSON.parse(JSON.stringify(H)), hold = Object.assign({}, H.hold), d = new Date(), day = H.phase === "lobby" ? "lobby" : H.phase === "plan" ? "planning" : "day" + H.game.turn;
   Object.keys(H.seats).forEach(function (k) { var c = H.clients[H.seats[k]]; if (c && !isTP(k)) { hold[k] = {name: c.name, key: c.key || ""}; delete m.seats[k]; } else if (!c) delete m.seats[k]; });
   m.hold = hold; m.left = leftMs(); m.deadline = null; m.clients = {}; delete m.loaded;
   var blob = new Blob([JSON.stringify({app: "storm-front", kind: "saved-game", saved: d.toISOString(), match: m})], {type: "application/json"}), a = document.createElement("a");
@@ -125,7 +125,7 @@ function saveGame() {
 function readSave(text) {
   var f; try { f = JSON.parse(text, function (k, v) { return typeof v === "string" ? v.replace(/</g, "\u2039") : v; }); } catch (e) { f = null; }   /* no markup from a file */
   var m = f && f.app === "storm-front" && f.kind === "saved-game" && f.match;
-  if (!m || !m.game || ["plan", "orders", "replay", "over"].indexOf(m.phase) < 0) return "That file isn't a saved Storm Front game.";
+  if (!m || !m.game || ["lobby", "plan", "orders", "replay", "over"].indexOf(m.phase) < 0) return "That file isn't a saved Storm Front game.";
   if (m.v !== 2 || !m.game.upgrades || !E.mapFits(m.game)) return "That game was saved on an older version of Storm Front and can't be opened any more.";
   try {
     m = upgrade(Object.assign(fresh(), m));
@@ -602,6 +602,7 @@ function pauseBtn() { return H.left != null ? wBtn("pause", "play", "Resume cloc
 function banners() {
   return (loadMsg ? '<p class="banner">' + esc(loadMsg) + "</p>" : "") +
     (saveFail ? '<p class="banner">This browser is out of storage, so a refresh would lose the match. Press Save game to keep it.</p>' : "") +
+    (H.loaded && !WATCHING && H.phase === "lobby" ? '<p class="banner ok">Game loaded, with its map, seats and settings. Cadets join with room code <b>' + esc(H.code) + "</b>.</p>" : "") +
     (H.loaded && !WATCHING && H.phase !== "lobby" && H.phase !== "over" ? '<p class="banner ok">Game loaded. Everyone rejoins with room code <b>' + esc(H.code) + "</b> and gets their seat back." + (H.left != null ? " Resume the clock when they're in." : "") + "</p>" : "");
 }
 /* from day 1: the clock and what comes next, then both staffs' COAs */
@@ -745,7 +746,7 @@ function balanceCard() {
   return (balWas = h + "</section>");
 }
 function watchPanel() {
-  var ph = H.phase, h = balanceCard() + '<section class="card"><h3>' + phaseTitle() + '</h3><p class="note">A White Cell screen: it watches both staffs. The host laptop runs the clock and the match.</p>' + (ph !== "lobby" ? planProg() : "") + "</section>";
+  var ph = H.phase, h = balanceCard() + '<section class="card">' + wHead("clock", phaseTitle()) + '<p class="note">A White Cell screen: it watches both staffs. The host laptop runs the clock and the match.</p>' + (ph !== "lobby" ? planProg() : "") + "</section>";
   if (!H.game.over && ph !== "lobby" && ph !== "plan") h += '<section class="card">' + wHead("bolt", "Injects", (H.game.deck || []).length + " cards left") + "</section>";
   if (ph !== "lobby" && ph !== "plan") h += '<section class="card wroom">' + wHead("people", "Seats") + seatBoard(true) + "</section>";
   return h;
@@ -791,7 +792,7 @@ function lobbyHtml() {
     '<section class="card">' + wHead("people", "Fill the seats", seatNote(), 2) + seatBoard() + botBox() + "</section>" + mapCard() +
     '<section class="card wgo">' + wHead("play", "Start", "", 4) + wPick("Minutes to plan", "plansecs", [[600, "10"], [900, "15"], [1200, "20"], [1500, "25"], [1800, "30"]], H.planSecs) +
       '<button type="button" class="btn go wstart" data-act="plan">' + wi("play") + "<span>Start planning</span></button>" +
-      '<div class="wtools">' + wLink("../brief/", "slides", "Intro brief", 1) + (DESK ? "" : wLink("../desk/" + (LOCAL ? "?local=1" : ""), "grid", "Run several matches")) + wBtn("loadgame", "load", "Load a saved game") + "</div></section></div>";
+      '<div class="wtools">' + wLink("../brief/", "slides", "Intro brief", 1) + (DESK ? "" : wLink("../desk/" + (LOCAL ? "?local=1" : ""), "grid", "Run several matches")) + saveBtn() + wBtn("loadgame", "load", "Load a saved game") + "</div></section></div>";
 }
 function watchLobby() {
   return '<div class="wlob two"><section class="card">' + wHead("phone", "Join the room") + codeBox() + '<p class="lbph">Waiting for the White Cell to start planning</p></section><section class="card">' + wHead("people", "Seats", seatNote()) + seatBoard(true) + "</section></div>";
@@ -841,10 +842,11 @@ function onPanel(act, t) {
     if (H.phase === "replay" && SFFX.busy()) return;
     onPanel.startArmed = 0; return startTurn();
   }
-  if (act === "plan") { H.phase = "plan"; H.left = null; H.deadline = now() + H.planSecs * 1000;
-    /* the A5/A9 alone plans bases, COAs and the enemy picture: an A5/A9 seat nobody holds goes to a test player
-       so planning can't stall (Captain Russell, 21 Dec 2026) */
-    E.SIDES.forEach(function (s) { var k = s + ":A5"; if (!H.clients[H.seats[k]]) { H.clients[TP] = H.clients[TP] || {name: "Computer", key: "", seen: now(), bot: true}; H.seats[k] = TP; } });
+  if (act === "plan") { H.phase = "plan"; H.left = null; H.loaded = false; H.deadline = now() + H.planSecs * 1000;
+    /* the A5/A9 leads planning and the JFACC picks the perk and the COA: either seat, when nobody holds it, goes to a
+       Computer so planning can't stall (Captain Russell, 21 Dec 2026; the JFACC too since 2 Jan 2027). A person can
+       still take it. */
+    E.SIDES.forEach(function (s) { ["JFACC", "A5"].forEach(function (x) { var k = s + ":" + x; if (!H.clients[H.seats[k]]) { H.clients[TP] = H.clients[TP] || {name: "Computer", key: "", seen: now(), bot: true}; H.seats[k] = TP; } }); });
     tpPick(); return pushAll(); }
   if (act === "bigcode") return bigCode();
   if (act === "plansecs") { H.planSecs = +t.dataset.v; return pushAll(); }
@@ -1002,7 +1004,7 @@ function wMsg(m) {
   if (m && m.t === "moved") return movedTo(m.code);
   if (!m || m.t !== "wstate") return;
   if (!m.ok) { wLast = ""; return wGate(m.gone ? '<h2>This screen was removed</h2><p class="note">The host laptop took this White Cell screen out of room ' + esc(H.code) + '.</p><div class="row"><button type="button" class="btn go" id="wAgain">Ask again</button></div>'
-      : '<h2>Waiting to be let in</h2><p class="note">Room ' + esc(H.code) + ': the host laptop shows this screen under <b>White Cell screens</b>. Once it presses Let in, the match shows here.</p>'),
+      : '<h2>Waiting to be let in</h2><p class="note">Room ' + esc(H.code) + ': the host laptop shows this screen under <b>More White Cell screens</b>. Once it presses Let in, the match shows here.</p>'),
     $("wAgain") && ($("wAgain").onclick = wHello); }
   var sig = JSON.stringify(Object.assign({}, m, {left: null}));
   var first = !wLast, same = sig === wLast; wLast = sig;

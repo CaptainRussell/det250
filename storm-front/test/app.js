@@ -118,7 +118,7 @@ var islWas = null;
 function whiteHtml() {
   var g = S.game, h = '<h2 class="ph">White Cell view</h2><p class="note">Everything, with no fog. In a real match only the White Cell laptop shows this; each seat sees only its own side. Orders are given in the USA and China views.</p>';
   if (phase() === "plan") h += '<section class="card mapcard"><h3>Match length</h3>' + SFUI.daysRow(g.turns) + "</section>";
-  h += '<section class="card"><h3>Inject deck</h3><p class="note">The game draws an inject about every other day. ' + (g.deck || []).length + ' cards left; the next is hidden.</p><div class="row"><button type="button" class="btn sm" data-act="inject"' + (g.over ? " disabled" : "") + ">Release the next inject now</button></div></section>";
+  h += '<section class="card"><h3>Inject deck</h3><p class="note">The game draws an inject every 2 or 3 days from day 4. ' + (g.deck || []).length + ' cards left; the next is hidden.</p><div class="row"><button type="button" class="btn sm" data-act="inject"' + (g.over ? " disabled" : "") + ">Release the next inject now</button></div></section>";
   h += whiteCoas();
   h += whiteSupply(g);
   if (!SFFX.busy()) islWas = JSON.parse(JSON.stringify(g.islands));   /* who holds what waits for the playback */
@@ -148,7 +148,7 @@ function drawTop() {
   $("turnTxt").textContent = g.over && SFFX.busy() ? "Day " + g.turn + " results" : g.over ? "Game over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") : "Day " + g.turn + " of " + g.turns;
   $("asSel").value = S.view === "white" ? "white" : S.watch ? "watch:" + S.view : S.view + ":" + (S.seat || "");
   var who = S.view === "white" ? E.SIDES : [S.view];
-  SFFX.score($("score"), g.vp, null, who); var pend = {}; who.forEach(function (s) { pend[s] = E.approvedSpend(g, s, S.orders[s]); }); var rp = {}; who.forEach(function (s) { rp[s] = {have: E.researchOf(g, s), xp: E.xpOf(g, s)}; }); var ic = {}; who.forEach(function (s) { ic[s] = E.projected(g, s, S.orders[s]); }); SFFX.supply($("supply"), g.supply, who, pend, rp, g.over ? null : ic);
+  SFFX.score($("score"), g.vp, null, who); var pend = {}; who.forEach(function (s) { pend[s] = E.approvedSpend(g, s, S.orders[s]); }); var rp = {}; who.forEach(function (s) { rp[s] = {have: E.researchOf(g, s), xp: E.xpOf(g, s)}; }); var ic = {}; if (!g.over) who.forEach(function (s) { ic[s] = E.projected(g, s, S.orders[s]); }); SFFX.supply($("supply"), g.supply, who, pend, rp, g.over ? null : ic);
   $("resolveBtn").disabled = g.over;
 }
 function drawLog() {

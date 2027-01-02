@@ -294,7 +294,8 @@ var GLOSSARY = [
   ["XP", "Fills the bar that gives research points: some every day, more for islands claimed and enemies destroyed."],
   ["Track and Target", "A radar plane follows an enemy unit. It stays in sight through tomorrow and attacks on it hit 15% better today."],
   ["Outpost", "A small base your engineer team builds. Aircraft park, refuel and are repaired there. On an island it also claims the island for your side. The enemy can destroy it."],
-  ["infantry", "Troops that protect an Outpost on an island and attack any enemy ashore. An airlifter lands them."],
+  ["infantry", "Troops that protect an Outpost on an island and attack any enemy next to them. They walk 1 tile a day; an airlifter takes them to an island or the enemy coast."],
+  ["contested", "Enemy infantry is ashore with none of yours, or an enemy fighter is next to the island with none of yours. The island gives nothing that day."],
   ["decoy", "A fake unit that looks real to the enemy until it is hit."]
 ];
 var STAT_DEF = {
@@ -2178,7 +2179,7 @@ function make(cfg) {
       if (!g.over && held.length) h += list("Islands you have claimed", held.map(function (i) { return row(i.name, "+" + E.islandVp(i, g) + " a day"); }));
       var ks = Object.keys(U).filter(function (t) { return U[t].cost && U[t].kind !== "decoy"; }).map(E.killPts);
       h += list("How they change", [
-        row("Each island, every day", "+" + K.island + (perk("capital") ? " (capital +" + K.capital + ")" : "")),
+        row("Each island, every day", "+" + K.island + (perk("capital") ? " (capital +" + K.capital + ")" : ""), "A contested island pays nothing, on the last day too"),
         row("Each island at the end", "+" + K.end),
         row("Destroy an enemy unit", "+" + Math.min.apply(null, ks) + " to +" + Math.max.apply(null, ks)),
         row("Destroy an enemy building", "+" + K.building),
@@ -2377,7 +2378,7 @@ function make(cfg) {
     if (gt === "hills") notes.push("High ground: sees 1 farther" + (d.sam ? " and shoots 1 farther" : "") + ".");
     if (gt === "jungle") notes.push("Jungle: hidden except from the next tile.");
     if (d.kind === "decoy" && u.looks) notes.push(u.exposed ? "The enemy knows it's a decoy." : "The enemy sees " + (/^[FH]/.test(U[u.looks].short) ? "an " : "a ") + U[u.looks].short + ".");
-    if (u.type === "garrison" && !u.aboard && waitsLift(u)) notes.push("Waiting for an airlifter.");
+    if (u.type === "garrison" && !u.aboard && waitsLift(u)) notes.push("Waiting for an airlifter. It can also walk 1 tile a day.");
     if (u.rest === g.turn) notes.push("Sitting out today after a surge sortie.");
     if (notes.length) h += '<p class="note">' + notes.map(esc).join(" ") + "</p>";
     /* a damaged squadron flies home on its own (Captain Russell, 21 Dec 2026, gameplay review) */

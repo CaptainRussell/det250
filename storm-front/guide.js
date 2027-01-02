@@ -9,18 +9,45 @@ var E = root.SFEngine, SC = E.SCENARIO, U = E.UNITS, NAME = E.SIDE_NAME;
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]; }); }
 var AF = "https://www.doctrine.af.mil/", JOINT = "https://www.jcs.mil/Doctrine/Joint-Doctrine-Pubs/";
 
-/* ---------- Reference: doctrine excerpts (plain-language summaries) ---------- */
+/* ---------- Reference: doctrine excerpts (plain-language summaries) ----------
+   to: on the reference list of TO 4.3 in AFROTCI 36-2011 V1 (26 Oct 2026); all six are here. Titles checked at
+   doctrine.af.mil and jcs.mil on 1 Jan 2027: AFDP 4-0 became Sustainment (1 May 2026) and AFDP 3-14 Space Support (1 Apr 2025). */
 var REFS = {
   "afdp1": {num: "AFDP 1", title: "The Air Force", site: AF, seats: ["JFACC", "A3"],
     ideas: ["Mission command: the commander gives clear intent and the trust to act on it, so Airmen can keep going when plans change or communications fail.",
       "Centralized command, distributed control and decentralized execution: one airman commander sets priorities, and the people closest to the action decide how.",
       "Air and space power is flexible: the same aircraft can be shifted between missions as the commander's priorities change."],
     game: "The main effort and the JFACC's intent. The A5/A9 sets the main effort each day; a staff that shares the JFACC's intent before day 1 keeps working when plans change."},
-  "jp5-0": {num: "JP 5-0", title: "Joint Planning", site: JOINT, seats: ["JFACC", "A5", "A2", "A3", "DIRMOBFOR", "A4/A7"],
+  "afdp1-1": {num: "AFDP 1-1", title: "Mission Command", site: AF, to: 1, seats: ["JFACC", "A5"],
+    ideas: ["The commander says what has to happen and why, then trusts Airmen to work out how when things change fast.",
+      "It rests on trust, shared awareness and a clear picture of the commander's intent, which a team builds before the fight.",
+      "In the air component it takes the form of centralized command, distributed control and decentralized execution."],
+    game: "Once orders open there is no time to ask permission for every move. A JFACC who explained the plan gets a staff that makes good calls alone. Only spending, satellite photos and tracking wait for a yes."},
+  "jp3-0": {num: "JP 3-0", title: "Joint Campaigns and Operations", site: JOINT, to: 1, seats: ["JFACC", "A5", "A2", "A3", "DIRMOBFOR", "A4/A7"],
+    ideas: ["Seven joint functions have to work together: command and control, information, intelligence, fires, movement and maneuver, protection, and sustainment.",
+      "The twelve principles of joint operations are a quick check on any plan, among them objective, mass, maneuver, surprise and simplicity.",
+      "Objective comes first: every operation aims at a clear goal it can reach."],
+    game: "Each seat carries part of a function: the A2 intelligence, the A3 fires, the DIRMOBFOR movement, the A4/A7 protection and sustainment, and the JFACC and A5/A9 command and control. A staff that lets one of them slip feels it in the others."},
+  "jp5-0": {num: "JP 5-0", title: "Joint Planning", site: JOINT, to: 1, seats: ["JFACC", "A5", "A2", "A3", "DIRMOBFOR", "A4/A7"],
     ideas: ["The joint planning process runs from planning initiation and mission analysis through COA development, COA analysis and wargaming, COA comparison and approval, to the plan or order.",
       "A good course of action is adequate, feasible, acceptable, distinguishable from the others and complete.",
       "Decision points tie a planned decision to something the staff can see happen, so the commander decides on time."],
     game: "Planning time: the A5/A9 builds three COAs and recommends one, the JFACC locks one in on the Decision step, and picks the perk earlier, on its own step. Neither can be changed once locked in."},
+  "afdp3-0": {num: "AFDP 3-0", title: "Operations", site: AF, to: 1, seats: ["JFACC", "A3", "DIRMOBFOR", "A2"],
+    ideas: ["The Air Force brings airpower through five core functions: air superiority, global precision attack, rapid global mobility, intelligence, surveillance and reconnaissance, and command and control.",
+      "Airpower is used across the whole range from cooperation and competition to armed conflict, in support of the joint force.",
+      "It is commanded through one air component commander, and it starts with generating forces that are ready to fight."],
+    game: "All five are in the match: fighters for air superiority, strikes and cruise missiles for attack, the DIRMOBFOR's airlifters and tankers for mobility, the A2's sensors, and the JFACC and A5/A9 running the staff."},
+  "afdp5-0": {num: "AFDP 5-0", title: "Planning", site: AF, to: 1, seats: ["A5", "JFACC"],
+    ideas: ["Planning is how a staff makes sense of a complicated problem and finds a way to solve it that meets the objective.",
+      "The Air Force Planning Process gives every Airman the same steps and fits beside the joint process. It helps most in a wing with an A-staff.",
+      "Every Airman is a planner."],
+    game: "The seven planning steps before day 1: understand the problem (Mission analysis), work out what each side could do (Build COAs, Enemy COAs), then compare and let the JFACC decide (Decision)."},
+  "afdp3-99": {num: "AFDP 3-99", title: "The Department of the Air Force Role in Joint All-Domain Operations", site: AF, to: 1, seats: ["JFACC", "A2"],
+    ideas: ["Bring effects from the air, land, sea, space and cyberspace together at the same time, so the enemy faces several problems at once.",
+      "Command and control comes down to sense, make sense and act, faster than the enemy can.",
+      "Expect communications to be cut. Clear intent and authority given ahead of time let dispersed teams keep fighting."],
+    game: "The A2's satellite finds a SAM, the staff works out what it means, and the A3 hits it the same day: sense, make sense, act. The USA's Offensive Cyber Team reaches the same SAMs from cyberspace."},
   "jp3-30": {num: "JP 3-30", title: "Joint Air Operations", site: JOINT, seats: ["JFACC", "A3", "DIRMOBFOR"],
     ideas: ["The JFACC plans, coordinates, allocates and tasks joint air operations for the joint force commander, through an air operations center.",
       "Air tasking runs on a cycle: objectives and guidance, target development, weaponeering and allocation, the air tasking order, execution, and assessment.",
@@ -35,11 +62,11 @@ var REFS = {
     ideas: ["Counterair aims for the degree of control of the air the joint force needs, for the time and place it needs it, rather than control everywhere at once.",
       "Offensive counterair goes after enemy air and missile threats at their source; defensive counterair protects friendly forces.",
       "Passive defense (dispersal, hardening, camouflage, deception and quick repair) keeps forces alive when active defenses miss."],
-    game: "Fighters on Sweep or Hunt, SEAD jets that silence enemy SAMs, SAMs that also shoot at aircraft flying through their reach, decoys and runway repair. An island doesn't score while an enemy fighter is next to it, unless yours are there too."},
-  "afdp4-0": {num: "AFDP 4-0", title: "Combat Support", site: AF, seats: ["A4/A7", "DIRMOBFOR"],
-    ideas: ["Combat support readies, sustains and protects the force: no sortie flies without fuel, munitions, maintenance and a runway.",
-      "Installations are weapon systems: their defense and recovery decide how long a force can keep fighting.",
-      "Sustainment is planned ahead: shortfalls show up days after the decision that caused them."],
+    game: "Fighters on Sweep or Hunt, SEAD jets that silence enemy SAMs, SAMs that also shoot at aircraft flying through their reach, decoys and runway repair. An island gives nothing on a day an enemy fighter is next to it and none of yours are."},
+  "afdp4-0": {num: "AFDP 4-0", title: "Sustainment", site: AF, seats: ["A4/A7", "DIRMOBFOR"],
+    ideas: ["Sustainment is the logistics and people support that keep a force fighting until the mission is done.",
+      "It covers posturing, basing and protecting the force, then generating missions from those bases, with engineers opening and repairing them.",
+      "Good support is flexible, responsive and simple, and a base should be able to keep going when it is cut off."],
     game: "Engineer teams put up every building: the Air Mobility Hangar for the DIRMOBFOR, the ISR Operations Center for the A2, Squadron Operations for the A3 and the Air Defense Site for the A4/A7. Each building then makes that seat's units. The A4/A7 approves buildings and the JFACC approves units."},
   "afdn1-21": {num: "AFDN 1-21", title: "Agile Combat Employment", site: AF, seats: ["DIRMOBFOR", "A4/A7", "JFACC"],
     ideas: ["Agile combat employment moves forces between a network of main and smaller locations to keep the adversary guessing and still generate air power.",
@@ -51,11 +78,11 @@ var REFS = {
       "The Director of Mobility Forces coordinates mobility forces for the air component commander.",
       "Tankers are a high-value, limited resource: where they orbit decides how far the force can fight."],
     game: "Tankers keep aircraft past their fuel range alive (within 3 tiles, 2 aircraft each); airlift lands infantry and engineer teams on the islands, then goes back for more."},
-  "afdp3-14": {num: "AFDP 3-14", title: "Counterspace Operations", site: AF, seats: ["A2"],
-    ideas: ["Space superiority lets friendly forces use space for intelligence, navigation, timing and communications while denying it to the adversary.",
-      "Counterspace has offensive and defensive sides: protecting friendly space capabilities and denying the adversary's.",
-      "Satellites pass on a schedule the adversary can learn, so timing matters."],
-    game: "Your recon satellite is overhead every day and photographs the tile the A2 picks and the ring around it, 7 tiles (two rings, 19 tiles, with the USA's Satellite constellation talent): once the JFACC approves the pick, your side sees where the enemy is right now, not where they will move. It misses stealth aircraft in the air. You get one photo a day. The enemy's works the same way. A Solar storm is an inject that cuts both sides' photos to a single tile for the day."}
+  "afdp3-14": {num: "AFDP 3-14", title: "Space Support", site: AF, seats: ["A2"],
+    ideas: ["The Space Force runs space operations. The Air Force supports it and counts on what space provides to run air operations.",
+      "Space superiority is a joint priority: protect your own space systems and counter the enemy's.",
+      "The air component works through Space Force and U.S. Space Command partners, so space support has to be asked for and planned for."],
+    game: "Your recon satellite opens once your engineers finish a Data-link. From then on it is overhead every day and photographs the tile the A2 picks and the ring around it, 7 tiles (two rings, 19 tiles, with the USA's Satellite constellation talent): once the JFACC approves the pick, your side sees where the enemy is right now, not where they will move. It misses stealth aircraft in the air. You get one photo a day. The enemy's works the same way. A Solar storm is an inject that cuts both sides' photos to a single tile for the day."}
 };
 
 /* ---------- the Guide: what each seat has, as picture cards ---------- */
@@ -84,7 +111,7 @@ function jobs(seat, side) {
     [E.UNITS.garrison && C.unitArt("garrison", side), "Land on an island", "Every day", "Land the infantry and the engineers together. The infantry attacks any enemy ashore, fires at aircraft in the next tile and protects the engineers while they build the Outpost that claims the island."],
     [v("u-boom"), "Refuel aircraft", "Every day", "End a tanker's move within " + C.TREACH + " tiles of the aircraft that need fuel, and choose which ones it serves first."]];
   case "A2": return [
-    [cn ? "yaogan" : "kh11", "Satellite photo", "Every day", "Aim it anywhere on the map. Once the JFACC approves, you see the enemy in those 7 tiles right now. It misses stealth aircraft in the air."],
+    [cn ? "yaogan" : "kh11", "Satellite photo", "Every day", "Opens once a Data-link stands. Aim it anywhere on the map. Once the JFACC approves, you see the enemy in those 7 tiles right now. It misses stealth aircraft in the air."],
     ["a-track", "Track and Target", "Every day", "Pick an enemy unit in sight within " + E.TRACK_R + " tiles of a radar plane. It stays in sight through tomorrow, and attacks on it today hit 15% more often."],
     [C.unitArt("decoy", side), "Lock in a decoy", "When one arrives", "Choose what the enemy sees it as. It looks real for the rest of the match, until it is hit."]];
   case "A3": return [
@@ -170,7 +197,7 @@ function guideHtml(seat, side) {
 function refHtml(keys) {
   return '<div class="refs">' + keys.map(function (k) {
     var r = REFS[k];
-    return '<section class="ref"><h4><span class="rnum">' + esc(r.num) + "</span> " + esc(r.title) + '</h4><p class="rsub">Key ideas, in plain words:</p><ul>' + r.ideas.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") +
+    return '<section class="ref"><h4><span class="rnum">' + esc(r.num) + "</span> " + esc(r.title) + (r.to ? ' <span class="rto">TO 4.3 reference</span>' : "") + '</h4><p class="rsub">Key ideas, in plain words:</p><ul>' + r.ideas.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") +
       '</ul><p class="rgame"><b>In Storm Front:</b> ' + esc(r.game) + '</p><p class="rlink"><a href="' + r.site + '" target="_blank" rel="noopener">Read the current edition at ' + (r.site === AF ? "doctrine.af.mil" : "jcs.mil") + "</a></p></section>";
   }).join("") + '<p class="note">These are short summaries to point you at the right publication, not quotations. Joint publications are on the Joint Chiefs of Staff doctrine site; Air Force doctrine publications and notes are on the LeMay Center site.</p></div>';
 }
@@ -303,7 +330,7 @@ function packetHtml(side, example) {
     "<h4>Infantry</h4><p>An infantry unit protects the engineers and the Outpost on its island. It can also land on the enemy's coast. Once a day it attacks one enemy next to it: enemy troops first, then engineers and SAMs, then buildings, the Outpost or the Main Base. It hits " + E.pctFor(E.UNITS.garrison.ground) + "% of the time, and each of your strike aircraft that ends the day next to the island adds 15%, up to two. Wherever it stands, it also fires at one enemy aircraft within " + E.UNITS.garrison.flak.range + " tile every day, starting at " + E.pctFor(E.UNITS.garrison.flak.power) + "%.</p>" +
     "<h4>Modernization: the A5/A9 picks the talents</h4><p>Your side has its own talent tree, in three branches. The A5/A9 chooses every talent on it: the first during planning, then one for each research point your side earns. Talk with your A5/A9 about what your seat needs.</p><p> You start with " + SC.startResearch[side] + " research point" + (SC.startResearch[side] === 1 ? "" : "s") + ". Your side earns XP: " + E.XP.day + " every day, " + E.XP.island + " for each island you claim, " + E.XP.kill + " for each enemy unit or building destroyed and " + E.XP.effort + " from the Research main effort. Every " + E.XP.bar + " XP fills the bar and gives 1 research point. A talent works as soon as the A5/A9 picks it, and it opens the next one down its branch.</p>" + treeList(side) + "</section>";
   h += '<section class="ppage"><h3>4. Objectives and scoring</h3><p>There are two ways to win: the most Victory Points after ' + SC.turns + " days, or destroying the enemy Main Base, which ends the match at once. Nothing anyone writes or says changes the score.</p><ul>" +
-    "<li>+" + E.SCORE.island + " points each day for each island your Outpost stands on (" + E.SCORE.capital + " for the regional capital), from the day it opens. It doesn't score on a day enemy troops are ashore with none of yours, or enemy fighters are next to it with none of yours.</li><li>+" + E.SCORE.end + " points for each island you still claim at the end.</li><li>Points for kills: a quarter of the unit's cost, rounded up.</li><li>+" + E.SCORE.outpost + " points for each enemy Outpost destroyed or overrun.</li><li>+" + E.SCORE.building + " point for each enemy building destroyed.</li><li>+" + E.SCORE.show + " point each time the A5/A9 locks in the Show of force main effort.</li>" +
+    "<li>+" + E.SCORE.island + " points each day for each island your Outpost stands on (" + E.SCORE.capital + " for the regional capital), from the day it opens.</li><li>+" + E.SCORE.end + " points for each island you still claim at the end.</li><li>A contested island gives nothing that day: no points, supply or XP, and on the last day none of the points at the end either. It is contested while enemy troops are ashore with none of your infantry, or an enemy fighter is on it or next to it with none of your fighters.</li><li>Points for kills: a quarter of the unit's cost, rounded up.</li><li>+" + E.SCORE.outpost + " points for each enemy Outpost destroyed or overrun.</li><li>+" + E.SCORE.building + " point for each enemy building destroyed.</li><li>+" + E.SCORE.show + " point each time the A5/A9 locks in the Show of force main effort.</li>" +
     "<li>-2 points for a strike or missile aimed into a city.</li></ul>" +
     "<h4>Rules of engagement</h4><p>Both sides may strike any enemy base from day 1. The White Cell runs the clock and answers rules questions; it never changes an outcome.</p>" +
     "<h4>Before the match</h4><ol><li>Know your seat: read your page in section 5.</li><li>Watch the Intro Brief (Storm HQ, Storm Front).</li><li>Planning comes first, in seven steps, led by the A5/A9: Mission analysis, Modernization, the Perk (the JFACC picks it), Main Base, Build COAs, Enemy COAs, then the Decision, where the JFACC locks in one COA. Orders open on day 1.</li></ol>" +

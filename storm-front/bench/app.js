@@ -33,9 +33,8 @@ function frameUrl(k) {
 function layout() {
   Object.keys(frames).forEach(function (k) {
     var f = frames[k], vis = mode === "one" ? k === focus : shown[k.split(":")[0]] === k;
-    f.hidden = !vis; f.className = "bframe" + (mode === "two" ? " half " + k.split(":")[0] : "");
+    f.className = "bframe" + (vis ? " on" : "") + (mode === "two" ? " half " + k.split(":")[0] : "");   /* never hidden with display:none (1 Jan 2027) */
   });
-  $("frames").className = "benchframes" + (mode === "two" ? " two" : "");
   drawTabs();
 }
 $("openBtn").addEventListener("click", function () {
@@ -44,13 +43,13 @@ $("openBtn").addEventListener("click", function () {
   $("frames").innerHTML = ""; frames = {};
   /* stagger the joins so the console isn't flooded */
   Object.keys(on).filter(function (k) { return on[k]; }).forEach(function (k, i) {
-    var f = document.createElement("iframe"); f.title = k.replace(":", " "); f.hidden = true; frames[k] = f; $("frames").appendChild(f);
+    var f = document.createElement("iframe"); f.title = k.replace(":", " "); f.className = "bframe"; frames[k] = f; $("frames").appendChild(f);
     setTimeout(function () { f.src = frameUrl(k); }, i * 250);
   });
   if (!frames[focus]) focus = Object.keys(frames)[0] || focus;
   SIDES.forEach(function (s) { if (!frames[shown[s]]) shown[s] = Object.keys(frames).filter(function (k) { return k.indexOf(s + ":") === 0; })[0] || shown[s]; });
   opened = true; this.textContent = "Reopen the seats";
-  $("note").textContent = "Each seat joins room " + room + " as its own player. Switch seats with the tabs; the White Cell console starts each day.";
+  $("note").textContent = "Each seat joins room " + room + " as its own player. Switch seats with the tabs. Each day starts once every seat has finished watching the last one.";
   layout();
 });
 $("tabs").addEventListener("change", function (e) { var k = e.target.dataset && e.target.dataset.on; if (k) { on[k] = e.target.checked; drawTabs(); } });

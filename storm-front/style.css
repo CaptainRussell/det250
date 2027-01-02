@@ -384,6 +384,7 @@ button,input,select{font:inherit;color:inherit}
 .ref{border:1px solid var(--d250-line,#34343c);border-radius:10px;padding:10px 14px}
 .ref .rnum{display:inline-block;padding:1px 8px;border-radius:6px;background:#1e3a8a;color:#fff;font-size:.8rem;margin-right:4px}
 .ref .rsub{margin:2px 0;font-size:.82rem;color:var(--d250-soft,#b2b3b8)}
+.ref .rto{display:inline-block;padding:0 8px;border:1px solid currentColor;border-radius:99px;color:#f1be48;font-size:.72rem;font-weight:700;line-height:1.5;vertical-align:2px;white-space:nowrap}
 .ref .rgame{margin:8px 0 2px}
 .ref .rlink{margin:4px 0 0;font-size:.88rem}
 .ref a,.ppage a{color:var(--d250-gold,#f1be48)}
@@ -427,6 +428,7 @@ button,input,select{font:inherit;color:inherit}
   .gtable th,.gtable td{border-color:#bbb}
   .ref a,.ppage a{color:#000;text-decoration:underline}
   .ref .rnum{color:#fff!important}
+  .ref .rto{color:#7a5200!important}
 }
 
 /* ---------- seat bench (bench/) and play frames inside it ---------- */
@@ -445,10 +447,13 @@ button,input,select{font:inherit;color:inherit}
 .btab.off{opacity:.6}
 .btab.usa{border-color:rgba(59,130,246,.55)}.btab.china{border-color:rgba(249,115,22,.55)}
 .benchnote{margin:4px 0 8px}
-.benchframes{display:flex;gap:8px}
-.bframe{width:100%;height:calc(100vh - var(--d250-bar-h,42px) - 150px);min-height:520px;border:1px solid var(--d250-line,#34343c);border-radius:10px;background:#16161a}
-.bframe.half{width:50%}
-.bframe.half.usa{border-color:rgba(59,130,246,.7)}.bframe.half.china{border-color:rgba(249,115,22,.7)}
+/* seats not on screen are visibility:hidden, never display:none, or their playback would stop and hold up every day */
+.benchframes{position:relative;height:calc(100vh - var(--d250-bar-h,42px) - 150px);min-height:520px}
+.benchframes:empty{display:none}
+.bframe{position:absolute;inset:0;width:100%;height:100%;border:1px solid var(--d250-line,#34343c);border-radius:10px;background:#16161a;visibility:hidden}
+.bframe.on{visibility:visible}
+.bframe.half{width:calc(50% - 4px)}
+.bframe.half.usa{border-color:rgba(59,130,246,.7)}.bframe.half.china{left:auto;right:0;border-color:rgba(249,115,22,.7)}
 html.bench .d250-bar,html.bench .d250-foot{display:none}
 html.bench{--d250-bar-h:0px}
 html.bench .pf-who{display:none}
