@@ -423,7 +423,7 @@ function stats(d, bar) {
      that number does in one line under the grid */
   var k = s.some(function (q) { return q[0] === STAT_OPEN.k; }) ? STAT_OPEN.k : "";
   return '<div class="stiles">' + s.map(function (q) {
-    return '<button type="button" class="stile' + (String(q[2]).length > 4 ? " wide" : "") + '" data-k="' + q[0] + '" aria-pressed="' + String(q[0] === k) + '"><span class="sk">' + q[1] + '</span><b>' + q[2] + "</b></button>";
+    return '<button type="button" class="stile' + (String(q[2]).length > 4 || q[1].length + 1.2 * String(q[2]).length > 13.5 ? " wide" : "") + '" data-k="' + q[0] + '" aria-pressed="' + String(q[0] === k) + '"><span class="sk">' + q[1] + '</span><b>' + q[2] + "</b></button>";
   }).join("") + '<p class="sdef"' + (k ? "" : " hidden") + ">" + esc(k ? STAT_DEF[k] || "" : "") + "</p></div>";
 }
 /* your own unit's numbers with your talents in them, so the Numbers match what it does today */
@@ -651,11 +651,14 @@ function make(cfg) {
   var HEAD = null;
   function fitHead(lay, col, w, pad) {
     var tb = lay.parentNode.querySelector(".toolbar"), sw = tb && tb.querySelector(".scorewrap"); if (!sw || !tb.offsetWidth) return;
-    var both = sw.querySelectorAll(".sup").length > 1, rows = both ? 2 : 1, wide = innerWidth >= 1600;
+    var both = sw.querySelectorAll(".sup").length > 1, rows = both ? 2 : 1;
     var key = innerWidth + "x" + innerHeight + (both ? "b" : ""); if (lay.classList.contains("wide") && HEAD) return;
     var box = tb.getBoundingClientRect(), cb = col.getBoundingClientRect(), c = (cb.left + cb.right) / 2, l = box.left, r = box.right;
-    /* the widest the row gets at its normal size: every badge, spending waiting on the day's end, the longest main effort */
-    var need = both ? 470 : wide ? 790 : 690, stack = getComputedStyle(sw).position !== "absolute";
+    /* the widest the row gets at its normal size: every badge, spending waiting on the day's end, the longest main effort.
+       Smaller windows draw a slimmer row (style.css), and a row that still runs wider than this counts as it is, so it
+       never covers the day, the clock or your seat (full game review, 2 Jan 2027) */
+    var need = both ? 580 : innerWidth < 1200 ? 770 : innerWidth < 1500 ? 840 : 910, stack = getComputedStyle(sw).position !== "absolute";
+    if (!stack) need = Math.max(need, (sw.offsetWidth - 40) / (parseFloat(tb.style.getPropertyValue("--hz")) || 1) + 40);
     if (!stack) [].forEach.call(tb.children, function (k) {
       if (k === sw || !k.offsetWidth) return; var q = k.getBoundingClientRect();
       if (k.compareDocumentPosition(sw) & 4) l = Math.max(l, q.right); else r = Math.min(r, q.left);
@@ -1949,8 +1952,9 @@ function make(cfg) {
       '<div class="bunits">' + list.map(function (u) {
         var d = U[u.type], o = O() && O().units[u.id], own = sd && u.side === sd, looks = own ? lookOf(u) : u.type, tk = trkIn(u);
         var state = !own ? (sd ? "Enemy" : NAME[u.side]) : !mine(u) ? (d.seat ? SEAT_NAME[E.seatOf(u)] || d.seat : "") : busySay(u) || (o && Object.keys(o).length ? "Has orders" : "No orders yet");
+        var nm = (own || !sd ? "" : NAME[u.side] + " ") + (u.label || d.short), jb = looks !== u.type && U[looks] ? U[looks].name : JOB[u.type] || d.name;
         return cpOpen(u, looks, tk) +
-          '<span class="cp-t"><b>' + esc((own || !sd ? "" : NAME[u.side] + " ") + (u.label || d.short)) + " <small>" + esc(U[looks] ? U[looks].name : d.name) + "</small></b><small class=\"cp-s" + (own && mine(u) && !nothingToDo(u) && !(o && Object.keys(o).length) ? " todo" : "") + '">' + esc(state + (u.parked && !E.damaged(u) ? " · on the ramp" : "")) + "</small></span>" + (tk ? tk.tag : "") + "</button>";
+          '<span class="cp-t"><b>' + esc(nm) + (nm.indexOf(jb) < 0 ? " <small>" + esc(jb) + "</small>" : "") + "</b><small class=\"cp-s" + (own && mine(u) && !nothingToDo(u) && !(o && Object.keys(o).length) ? " todo" : "") + '">' + esc(state + (u.parked && !E.damaged(u) ? " · on the ramp" : "")) + "</small></span>" + (tk ? tk.tag : "") + "</button>";
       }).join("") + "</div>" + groundCard(c, true) +
       '<div class="bdrow"><button type="button" class="lnk" data-act="baseclose">Close</button></div></section>';
   }
@@ -2228,7 +2232,7 @@ function make(cfg) {
       .filter(function (u) { return u.x === b.x && u.y === b.y; });
     var main = b.kind === "main", art = "base-" + (main ? "main" : "op") + "-" + b.side + ".webp";
     var h = '<section class="card ucard sel bdet basec ' + b.side + '"><div class="uhead"><span class="uthumb">' + img(art, "", (main ? "Main Base" : "Outpost")) + "</span>" +
-      '<div class="uht"><b>' + esc(b.name) + "</b><small>" + esc(main ? "Main Base" : "Outpost") + " · " + esc(NAME[b.side]) + "</small><small" + (bv.out || bv.runway === "cratered" ? ' class="todo"' : "") + ">" +
+      '<div class="uht"><b>' + esc(b.name) + "</b><small" + (bv.out || bv.runway === "cratered" ? ' class="todo"' : "") + ">" +
       (bv.out ? "Destroyed" : bv.runway === "cratered" ? "Runway cratered: no launches or landings" : bv.runway === "unknown" ? "Runway: not seen" : "Runway open") + "</small></div></div>";
     var bmax = baseMax(b), K = E.SCORE;
     if (!bv.out) h += '<div class="bhealth"><span>Hit points</span><i class="bhp big"><i style="width:' + Math.round(100 * (bv.hp == null ? bmax : bv.hp) / bmax) + '%"></i></i><b>' + (bv.hp == null ? "?" : bv.hp) + " of " + bmax + "</b></div>";
@@ -2870,7 +2874,7 @@ function make(cfg) {
         text: "Each radar plane follows " + (each > 1 ? each + " enemy units" : "one enemy unit") + " a day. " + (each > 1 ? "They stay" : "It stays") + " in sight through tomorrow, and attacks on " + (each > 1 ? "them" : "it") + " hit 15% better today.",
         body: ma.map(function (id) { var mok = E.markOk(O(), id); return '<div class="aimrow satrow"><span class="aimst">' + esc(nameOf(id)) + '</span><span class="tag ' + (mok ? "go" : "wait") + '">' + (mok ? "✓ Approved" : "Awaiting JFACC") + "</span>" + (cm && !mok ? '<button type="button" class="lnk" data-act="markclear" data-val="' + esc(id) + '">Clear</button>' : "") + "</div>"; }).join("") +
           (cm ? fs.length ? '<div class="aimrow satrow"><span class="aimst">' + (some ? "Pick one of the units in that tile" : CLK() + " it on the map, or pick here:") + '</span></div><div class="bunits trk tiles">' + fs.map(function (u) {
-            return '<button type="button" class="cp-row ' + u.side + (some && here(u) ? " urgent" : "") + '" data-act="track" data-val="' + esc(u.id) + '">' + thumb(u.type, u.side) + '<span class="cp-t"><b>' + esc(u.label || U[u.type].short) + '</b><small class="cp-s">' + esc(E.placeOf(u.x, u.y)) + "</small></span></button>"; }).join("") + "</div>"
+            return '<button type="button" class="cp-row ' + u.side + (some && here(u) ? " urgent" : "") + '" data-act="track" data-val="' + esc(u.id) + '">' + thumb(u.type, u.side) + '<span class="cp-t"><b>' + esc(u.label || U[u.type].short) + '</b><small class="cp-s">Tile ' + esc(E.coord(u.x, u.y)) + "</small></span></button>"; }).join("") + "</div>"
             : ma.length ? "" : '<p class="sub">No enemy in sight within ' + E.TRACK_R + " tiles of a radar plane.</p>"
             : canTeam("mark") && !lk && !ma.length ? '<p class="sub">' + (dr.length ? "It can track again once it is repaired." : "Buy a radar plane in Force Development.") + "</p>" : "")});
     }
@@ -3920,6 +3924,8 @@ function flagClear(side, bases) {
   return best;
 }
 function flagArt(side) { return "flag-" + side + ".webp"; }
+/* the small flag at the head of a side's heading (Captain Russell, 26 Dec 2026: the flag, never a colored dot) */
+function flag(side) { return side ? img(flagArt(side), "kflag", "") : ""; }
 /* The sea's name, which the mission names, sits on the open water farthest from any land (Captain Russell, 20 Dec 2026). */
 var SEA_AT = {};
 function seaSpot() {
@@ -4018,5 +4024,5 @@ function tileFx(mem, groups) {
   });
   return groups;
 }
-root.SFUI = {coordFrame: coordFrame, coordAt: coordAt, islandArt: islandArt, islandPic: islandPic, lockOn: lockOn, tileFx: tileFx, daysRow: daysRow, makePin: makePin, placePin: placePin, PIN_MS: PIN_MS, jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, tint: tint, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, injectArt: injectArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, CRACK: CRACK, CRACK_G: CRACK_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, xpBar: xpBar, talentTree: talentTree, modHead: modHead, modXp: modXp, talentCard: talentCard, upgArt: upgArt, resState: resState, MOD_SVG: MOD_SVG, TREE_SVG: TREE_SVG, MOD_SVG: MOD_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, stats: stats, unitText: unitText, roleOf: roleOf, JOB: JOB, TREACH: TREACH, CHOICE_ART: CHOICE_ART, POSTURE_ART: POSTURE_ART, LOADOUT_FX: LOADOUT_FX, choiceArt: choiceArt};
+root.SFUI = {coordFrame: coordFrame, coordAt: coordAt, islandArt: islandArt, islandPic: islandPic, lockOn: lockOn, tileFx: tileFx, daysRow: daysRow, makePin: makePin, placePin: placePin, PIN_MS: PIN_MS, jobTag: jobTag, isLand: isLand, logUpTo: logUpTo, make: make, headAngle: headAngle, inGame: inGame, tint: tint, focusArt: focusArt, logHtml: logHtml, legendHtml: legendHtml, esc: esc, chip: chip, SEAT_NAME: SEAT_NAME, img: img, seatArt: seatArt, robot: robot, itemArt: itemArt, injectArt: injectArt, unitArt: unitArt, icon: icon, terrainSvg: terrainSvg, faceAngle: faceAngle, landPath: landPath, CELL: CELL, amt: amt, vpi: vpi, vpAmt: vpAmt, vpx: vpx, VP_PATHS: VP_PATHS, CARGO_G: CARGO_G, CRACK: CRACK, CRACK_G: CRACK_G, ecx: ecx, SUP_I: SUP_I, RP_I: RP_I, xpBar: xpBar, talentTree: talentTree, modHead: modHead, modXp: modXp, talentCard: talentCard, upgArt: upgArt, resState: resState, MOD_SVG: MOD_SVG, TREE_SVG: TREE_SVG, MOD_SVG: MOD_SVG, prizeHtml: prizeHtml, prizeIcon: prizeIcon, seaLabel: seaLabel, flagSpot: flagSpot, flagArt: flagArt, flag: flag, stats: stats, unitText: unitText, roleOf: roleOf, JOB: JOB, TREACH: TREACH, CHOICE_ART: CHOICE_ART, POSTURE_ART: POSTURE_ART, LOADOUT_FX: LOADOUT_FX, choiceArt: choiceArt};
 })(window);

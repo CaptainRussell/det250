@@ -73,7 +73,7 @@ var ui = SFUI.make({
 });
 
 function headHtml(sd) {
-  return '<div class="phrow gdup"><h2 class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + (S.seat ? " " + esc(S.seat) : "") + ", day " + S.game.turn + "</h2>" + SFGuide.button(S.seat ? [S.seat] : [], sd, "Guide") + "</div>";
+  return '<div class="phrow gdup"><h2 class="ph">' + SFUI.flag(sd) + NAME[sd] + (S.seat ? " " + esc(S.seat) : "") + ", day " + S.game.turn + "</h2>" + SFGuide.button(S.seat ? [S.seat] : [], sd, "Guide") + "</div>";
 }
 /* The COA brief opens full screen the first time each side or seat is played before day 1 resolves (Captain Russell, 13 Dec 2026). */
 function briefCheck() {
@@ -131,7 +131,7 @@ function whiteCoas() {
   return '<section class="card"><h3>Courses of action</h3>' + E.SIDES.map(function (sd) {
     var p = SFPlan.fix(S.plans[sd]), c = SFPlan.pickedCoa(p), pk = E.perkInfo(SFPlan.activePerk(p));
     var bases = !S.game.basesSet || S.game.basesSet[sd] ? "Main Base placed." : "Main Base not placed yet, so the map doesn't show it.";
-    return '<div class="coal ' + sd + (c ? "" : " none") + '">' + (c ? SFUI.img(SFPlan.SCH[c.sch].art, "", "") : "") + '<span><small><span class="dot ' + sd + '"></span>' + NAME[sd] + (c ? ", locked in" : "") + "</small><b>" + (c ? esc(SFPlan.schName(c.sch)) : "No COA locked in yet") + "</b>" +
+    return '<div class="coal ' + sd + (c ? "" : " none") + '">' + (c ? SFUI.img(SFPlan.SCH[c.sch].art, "", "") : "") + '<span><small>' + SFUI.flag(sd) + NAME[sd] + (c ? ", locked in" : "") + "</small><b>" + (c ? esc(SFPlan.schName(c.sch)) : "No COA locked in yet") + "</b>" +
       (c ? "<small>" + esc(SFPlan.optText(sd, SFPlan.basesOf(p, sd), c.sch, c.opt)) + " · " + (pk ? "Perk: " + esc(pk.name) : "No perk yet") + "</small>" : "") + "<small>" + bases + '</small></span><button type="button" class="btn xs" data-act="watch" data-val="' + sd + '">View as ' + NAME[sd] + "</button></div>";
   }).join("") + "</section>";
 }

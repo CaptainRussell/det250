@@ -773,6 +773,8 @@ function stepBar(plan, side, n, seats, ph, tent) {
    its You / Enemy switch; the first talent is picked on the tree itself. */
 function flagArt(sd) { return art("flag-" + sd + ".webp"); }
 /* the side's flag stands for its name in a heading (Captain Russell, 26 Dec 2026) */
+/* beside a side's written name: the flag alone, since the name already says whose it is */
+function flagPic(sd) { return root.SFUI && root.SFUI.flag ? root.SFUI.flag(sd) : ""; }
 function flagTag(sd) { return root.SFUI && root.SFUI.img ? root.SFUI.img("flag-" + sd + ".webp", "kflag", NAME[sd]) : NAME[sd] + " "; }
 function S2() { return root.SFUI; }
 /* a match that hasn't begun, for the tree: one research point, or the first talent locked in */
@@ -1372,7 +1374,7 @@ function a9Html(g, plan, s) {
   var c = pickedCoa(plan), pk = plan.pick, m = (g.moe && g.moe[s]) || [], last = m[m.length - 1] || {};
   var me = g.me && g.me[s] ? g.me[s] : (g.history || []).map(function (h) { return h.orders && h.orders[s] ? h.orders[s].mainEffort : null; });
   var won = g.winner === s ? "Won" : g.winner === "draw" ? "Draw" : "Lost", margin = g.vp[s] - g.vp[E.OTHER[s]];
-  var h = '<div class="a9side"><p class="ph"><span class="dot ' + s + '"></span>' + NAME[s] + ": " + (c ? esc(coaTitle(c, pk.coa)) + " <small>(" + esc(optText(s, basesOf(plan, s), c.sch, c.opt)) + (pk.perk ? "; perk: " + esc(E.perkInfo(pk.perk).name) : "") + ")</small>" : "no COA locked in") + "</p>";
+  var h = '<div class="a9side"><p class="ph">' + flagPic(s) + NAME[s] + ": " + (c ? esc(coaTitle(c, pk.coa)) + " <small>(" + esc(optText(s, basesOf(plan, s), c.sch, c.opt)) + (pk.perk ? "; perk: " + esc(E.perkInfo(pk.perk).name) : "") + ")</small>" : "no COA locked in") + "</p>";
   var dash = function (v) { return v != null ? v : "–"; };
   h += '<div class="mxwrap"><table class="matrix a9t"><thead><tr><th>Result</th><th>' + vpi(s) + ' margin</th><th>Islands at the end</th><th>Own units lost</th><th>Enemy destroyed</th></tr></thead><tbody>' +
     "<tr><td><b>" + won + "</b></td><td>" + sgn(margin) + "</td><td>" + dash(last.isl) + "</td><td>" + dash(last.lost) + "</td><td>" + dash(last.kills) + "</td></tr></tbody></table></div>";
@@ -1397,13 +1399,13 @@ function aarHtml(d) {
     var last = snaps[snaps.length - 1];
     h += '<section class="card aartrk"><h3>The COA against what happened</h3><p class="note">Did the play follow the plan?</p>' + trackKey() + '<div class="aarmaps">' + sides.map(function (s) {
       var c = pickedCoa(d.plans[s]);
-      return '<figure><figcaption><span class="dot ' + s + '"></span>' + NAME[s] + ": " + (c ? esc(coaTitle(c, d.plans[s].pick.coa)) : "no COA locked in") + "</figcaption>" +
+      return '<figure><figcaption>' + flagPic(s) + NAME[s] + ": " + (c ? esc(coaTitle(c, d.plans[s].pick.coa)) : "no COA locked in") + "</figcaption>" +
         miniMap({u: [], see: last.see, gh: {}}, "truth", terrain, tracks(snaps, s, 10) + planDefs() + arrowSvg(c && expand(s, c, basesOf(d.plans[s], s)), s, "ghost")) + "</figure>";
     }).join("") + "</div></section>";
     var ti = Math.max(1, Math.min(snaps.length - 1, d.turn || snaps.length - 1)), sn = snaps[ti];
     h += '<section class="card"><h3>Replay: what each side saw next to the truth</h3><div class="row"><label class="fld inline">After day <input type="range" min="1" max="' + (snaps.length - 1) + '" value="' + ti + '" data-act="p-turn" aria-label="Turn"></label><b class="tnum">' + ("Day " + ti) + "</b></div>" +
       '<div class="aarmaps three">' + (d.side ? [d.side, "truth"] : ["usa", "truth", "china"]).map(function (m) {
-        return "<figure><figcaption>" + (m === "truth" ? "The truth" : '<span class="dot ' + m + '"></span>What ' + NAME[m] + " saw") + "</figcaption>" + miniMap(sn, m, terrain) + "</figure>";
+        return "<figure><figcaption>" + (m === "truth" ? "The truth" : flagPic(m) + 'What ' + NAME[m] + " saw") + "</figcaption>" + miniMap(sn, m, terrain) + "</figure>";
       }).join("") + "</div>" + (d.events && d.events[ti] && root.SFUI ? '<ol class="log aarlog">' + root.SFUI.logHtml(d.events[ti], false, "Nothing seen today.") + "</ol>" : "") + "</section>";
   }
   var inj = g.injects || [];
@@ -1412,7 +1414,7 @@ function aarHtml(d) {
   h += '<section class="card"><h3>Team discussion</h3><p class="note">What went well, what didn\'t, and why. Not scored.</p>';
   sides.forEach(function (s) {
     var p = d.plans[s];
-    h += '<div class="aardisc"><p class="ph"><span class="dot ' + s + '"></span>' + NAME[s] + "</p>" + AAR_AREAS.map(function (a) {
+    h += '<div class="aardisc"><p class="ph">' + flagPic(s) + NAME[s] + "</p>" + AAR_AREAS.map(function (a) {
       var ok = d.edit && d.edit[s];
       return '<div class="aarrow"><b>' + a[1] + "</b>" + ["good", "bad"].map(function (k) {
         var path = "aar." + a[0] + "." + k, v = p.aar[a[0]][k];
@@ -1534,7 +1536,29 @@ function screen(o) {
   /* The way to the map opens once a COA and a perk are locked in (the planning room closes by itself then). While it
      can't be used, the button is gone and a short status line says when the map opens (Captain Russell, 21 Dec 2026:
      a greyed out Start planning floating over the steps did nothing and confused). */
+  /* Every step fits the window, so nobody scrolls in the planning room (full game review, 1 Jan 2027): a side column that is
+     taller than the room over the bottom bar is drawn a little smaller, and what still runs under the bar (the band across
+     the top wraps to another line in some windows) comes off the map's size. Measured again after every change. */
+  function fitSide(r, sel, foot, top) {
+    var e = r.querySelector(sel); if (!e) return; e.style.zoom = "";
+    if (root.innerWidth <= 1000) return;
+    for (var z = 1, n = 0; n < 3; n++) {
+      var q = e.getBoundingClientRect(), space = foot - 4 - (q.top + top);
+      if (space < 120 || q.height <= space || z <= .72) return;
+      z = Math.max(.72, Math.floor(1000 * z * space / q.height) / 1000); e.style.zoom = z;
+    }
+  }
+  function fitRoom() {
+    var dl = document.getElementById("sfDoc"), r = dl && dl.open && dl.querySelector(".planroom"), b = r && r.querySelector(".prbar"); if (!b) return;
+    var c = r.querySelector(".pmapc"), foot = b.getBoundingClientRect().top;
+    r.style.removeProperty("--pfx");
+    if (c && root.innerWidth > 1000) { var over = Math.ceil(c.getBoundingClientRect().bottom + dl.scrollTop + 4 - foot); if (over > 0) r.style.setProperty("--pfx", Math.min(over, 160) + "px"); }
+    fitSide(r, ".pside", foot, dl.scrollTop); fitSide(r, ".tpanel", foot, dl.scrollTop);
+  }
+  function fitPane() { var dl = document.getElementById("sfDoc"), r = dl && dl.open && dl.querySelector(".planroom"), b = r && r.querySelector(".prbar"); if (b) fitSide(r, ".tpanel", b.getBoundingClientRect().top, dl.scrollTop); }
+  root.addEventListener && root.addEventListener("resize", fitRoom);
   function gate() {
+    fitRoom();
     var dl = document.getElementById("sfDoc"), b = dl && dl.querySelector("[data-close]"), w = dl && dl.querySelector(".prhint");
     var wait = function (txt) {
       if (!b) return;
@@ -1722,13 +1746,13 @@ function screen(o) {
       /* pointing at a planning map cell reads its ground in the card beside it; leaving the map puts back the tapped one */
       var tshow = function (c) { var b = dl.querySelector(".tinfo"); if (!b) return;
         var pin = b.dataset.x != null ? [+b.dataset.x, +b.dataset.y] : null; var tp = b.closest(".tpanel"); if (tp) tp.classList.toggle("tip", !c && !!tp.dataset.pin);
-        b.innerHTML = tinfoBody(b.dataset.side, c || pin, b.dataset.mode, b.dataset.k, b.dataset.main ? b.dataset.main.split(",").map(Number) : null);
+        b.innerHTML = tinfoBody(b.dataset.side, c || pin, b.dataset.mode, b.dataset.k, b.dataset.main ? b.dataset.main.split(",").map(Number) : null); fitPane();
         var at = c || pin; root.SFUI.coordAt(dl.querySelector(".pmap.insp"), at ? at[0] : null, at ? at[1] : null); };
       dl.addEventListener("mouseover", function (e) { var c = e.target.closest && e.target.closest(".pmap.insp [data-x]"); if (c) tshow([+c.dataset.x, +c.dataset.y]); });
       dl.addEventListener("mouseout", function (e) { var m = e.target.closest && e.target.closest(".pmap.insp"); if (m && !(e.relatedTarget && m.contains(e.relatedTarget))) tshow(null); });
       /* pointing at a tile reads it in the detail pane; leaving puts back what a click kept there */
       var tipAt = null, tipShow = function (key) { var p = dl.querySelector(".tpanel"), b = p && p.querySelector(".tipbox"); if (!b) return;
-        var k = key || p.dataset.pin || "", html = k ? tipHtml(p.dataset.side, k) : ""; b.innerHTML = ecx(html); p.classList.toggle("tip", !!html);
+        var k = key || p.dataset.pin || "", html = k ? tipHtml(p.dataset.side, k) : ""; b.innerHTML = ecx(html); p.classList.toggle("tip", !!html); fitPane();
         dl.querySelectorAll(".islhl").forEach(function (g) { g.classList.toggle("on", g.dataset.isl === k); }); };
       dl.addEventListener("mouseover", function (e) { var t = e.target.closest && !e.target.closest(".ttpop") && e.target.closest("[data-tip]"), k = t ? t.dataset.tip : null; if (k === tipAt) return; tipAt = k; if (k) tipShow(k); });
       dl.addEventListener("mouseout", function (e) { var t = e.target.closest && e.target.closest("[data-tip]"); if (!t || (e.relatedTarget && t.contains(e.relatedTarget))) return; tipAt = null; tipShow(null); });

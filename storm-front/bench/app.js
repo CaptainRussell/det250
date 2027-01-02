@@ -16,7 +16,7 @@ function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return {"&"
 
 function drawTabs() {
   $("tabs").innerHTML = SIDES.map(function (s) {
-    return '<div class="btgroup"><span class="ph"><span class="dot ' + s + '"></span>' + NAME[s] + "</span>" + SEATS.map(function (st) {
+    return '<div class="btgroup"><span class="ph"><img class="kflag" src="../art/flag-' + s + '.webp" alt="">' + NAME[s] + "</span>" + SEATS.map(function (st) {
       var k = s + ":" + st[0], cur = mode === "one" ? focus === k : shown[s] === k;
       return '<span class="btab ' + s + (cur ? " cur" : "") + (on[k] ? "" : " off") + '"><input type="checkbox" aria-label="Play ' + esc(NAME[s] + " " + st[1]) + ' yourself" data-on="' + esc(k) + '"' + (on[k] ? " checked" : "") + (opened ? " disabled" : "") + '>' +
         '<button type="button" data-k="' + esc(k) + '"' + (on[k] && opened ? "" : " disabled") + ">" + esc(st[1]) + "</button></span>";

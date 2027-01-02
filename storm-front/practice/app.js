@@ -33,7 +33,7 @@ var ui = SFUI.make({
   seatNote: function (id) { return seats().indexOf(id) >= 0 ? " (you)" : ""; },
   panelTop: function () {
     var g = S.game;
-    return '<div class="phrow gdup"><h2 class="ph"><span class="dot ' + S.side + '"></span>' + NAME[S.side] + ", " + esc(S.seat === "all" ? "whole staff" : SFUI.SEAT_NAME[S.seat] || S.seat) + "</h2>" + SFGuide.button(seats(), S.side, "Guide") + "</div>";
+    return '<div class="phrow gdup"><h2 class="ph">' + SFUI.flag(S.side) + NAME[S.side] + ", " + esc(S.seat === "all" ? "whole staff" : SFUI.SEAT_NAME[S.seat] || S.seat) + "</h2>" + SFGuide.button(seats(), S.side, "Guide") + "</div>";
   },
   mapNotes: function () { var g = S.game;
     return [g.over && SFFX.busy() ? "" : g.over ? "Practice over: " + E.resultOf(g) + ". Reset Everything starts another." : g.turn === 1 ? "The computer plays the other side" + (S.seat === "all" ? "" : " and the rest of your staff holds") + ". Press End the day when you're done." : ""];

@@ -52,11 +52,16 @@ function joinForm(msg) {
     connect();
   });
 }
+/* the room's code in the toolbar; a small window drops the word and keeps the code (style.css) */
+function roomTag(c) {
+  var el = $("roomTxt"); if (el.dataset.code === String(c)) return; el.dataset.code = c;
+  el.textContent = ""; var w = document.createElement("span"); w.textContent = "Room "; el.appendChild(w); el.appendChild(document.createTextNode(c));
+}
 function myName() { return QP.get("name") || profName || P.name || "Cadet"; }
 function connect() {
   $("gate").hidden = false;
   $("gate").innerHTML = '<div class="card"><h2>Joining room ' + esc(room) + '</h2><p class="note">Connecting to the White Cell laptop.</p></div>';
-  $("roomTxt").textContent = "Room " + room;
+  roomTag(room);
   var stuck = setTimeout(function () { if (!S) $("gate").innerHTML = '<div class="card"><h2>Still looking for room ' + esc(room) + '</h2><p class="note">Check the code with the White Cell, and that its laptop has the room open. On a phone, switching to cellular data can help.</p><div class="row"><button type="button" class="btn sm" id="reJoin">Enter a different code</button></div></div>'; var b = $("reJoin"); if (b) b.onclick = function () { joinForm(); }; }, 15000);
   net = window.SFNet.join(room, cid, {
     onMsg: onMsg,
@@ -143,7 +148,7 @@ function drawPicker() {
   var ph = S.phase, prep = ph === "lobby" || ph === "plan";
   var h = '<div class="card"><h2>' + (ph === "lobby" ? "Lobby: pick your seat" + (S.mine.length ? "s" : "") : S.mine.length ? "Change seats" : "Pick your seat") + '</h2><p class="note">One device can hold more than one seat on its side. With 4 cadets: JFACC + A5/A9, DIRMOBFOR + A4/A7, A2, A3.</p><div class="pickcols">';
   h += E.SIDES.map(function (sd) {
-    return '<div class="pickcol"><p class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + "</p>" + E.SEATS.map(function (st) {
+    return '<div class="pickcol"><p class="ph">' + SFUI.flag(sd) + NAME[sd] + "</p>" + E.SEATS.map(function (st) {
       var k = sd + ":" + st.id, mine = S.mine.indexOf(k) >= 0, tp = isBot(k), taken = S.seats[k] && !mine && !tp, other = S.side && S.side !== sd;
       return '<button type="button" class="pickseat ' + sd + '" data-seat="' + esc(k) + '" aria-pressed="' + mine + '"' + (taken || other ? " disabled" : "") + ">" + '<span class="sartw">' + SFUI.img(SFUI.seatArt(st.id), "sart", "") + (S.seats[k] ? '<span class="sface">' + seatFace(k, 34) + "</span>" : "") + "</span><b>" + esc(st.name.split(" /")[0]) + "</b><small>" + esc(st.long) + "</small><small>" +
         (mine ? "Your seat (tap to leave)" : tp ? "Computer (tap to take over)" : taken ? esc(S.seats[k]) : "Open") + "</small></button>";
@@ -290,7 +295,7 @@ function mapNotes() {
 /* Over Actions available: only the Guide. */
 function staffHtml() {
   var sd = S.side, h = "";
-  if (S.phase === "over") h += '<h2 class="ph"><span class="dot ' + sd + '"></span>' + NAME[sd] + " staff</h2>";
+  if (S.phase === "over") h += '<h2 class="ph">' + SFUI.flag(sd) + NAME[sd] + " staff</h2>";
   return h + '<div class="row gdup">' + SFGuide.button(seatIds(), sd) + "</div>";
 }
 /* Your staff, on the left (Captain Russell, 20 Dec 2026): every seat with its holder's face, an empty photo for an
@@ -301,7 +306,7 @@ function initials(n) { return String(n || "").split(/\s+/).filter(function (w) {
 function staffBox(inl) {
   if (!S || !S.side) return "";
   var sd = S.side, multi = allIds().length > 1, hat = multi ? hatNow() : "", lead = inl && S.plan && S.phase === "plan" ? SFPlan.stepSeat(S.plan) : "";
-  return '<div class="stf' + (inl ? " inl" : "") + '">' + (inl ? "" : '<p class="stfh"><span class="dot ' + sd + '"></span>' + NAME[sd] + ' staff<button type="button" class="lnk" data-act="seats">Change seats</button></p>') + '<div class="stfg">' + E.SEATS.map(function (st) {
+  return '<div class="stf' + (inl ? " inl" : "") + '">' + (inl ? "" : '<p class="stfh">' + SFUI.flag(sd) + NAME[sd] + ' staff<button type="button" class="lnk" data-act="seats">Change seats</button></p>') + '<div class="stfg">' + E.SEATS.map(function (st) {
     var k = sd + ":" + st.id, holder = S.seats[k], mine = S.mine.indexOf(k) >= 0, key = S.seatKeys && S.seatKeys[k], tp = isBot(k);
     var f = holder ? (key || tp ? seatFace(k, inl ? 26 : 32) : '<span class="stfi">' + esc(initials(holder)) + "</span>") : '<span class="stfe" aria-hidden="true"></span>';
     var sw = mine && multi, tag = sw ? "button" : "span";
@@ -331,7 +336,7 @@ function drawPlanClock() {
 function drawTop() {
   if (!S) return;
   drawPlanClock();
-  $("roomTxt").textContent = "Room " + S.code;
+  roomTag(S.code);
   /* who this screen is: your face, your seats and your side's flag; the name is already in the sign-in box (Captain Russell, 16 Dec 2026) */
   var yk = (prof && prof.key) || "", ids = allIds();
   var yflag = S.side ? '<img class="flag" src="../art/flag-' + S.side + ".webp" + '" alt="' + esc(NAME[S.side]) + '">' : "";

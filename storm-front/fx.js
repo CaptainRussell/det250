@@ -1075,7 +1075,7 @@ function dayCard(r, events, side, st) {
   } else {
     html += '<div class="dg two"><span></span><small>Points</small><small>Destroyed</small><small>Lost</small><small>Islands</small>' +
       sides.map(function (s, j) { var o = d.s[s];
-        return '<span class="dn ' + s + '"><i class="dot ' + s + '"></i>' + esc(NAME[s]) + "</span>" + stat(sg(o.vp), "", "vp " + s, j * 4) + stat(o.kills, "", "", j * 4 + 1) +
+        return '<span class="dn ' + s + '">' + (root.SFUI && SFUI.flag ? SFUI.flag(s) : "") + esc(NAME[s]) + "</span>" + stat(sg(o.vp), "", "vp " + s, j * 4) + stat(o.kills, "", "", j * 4 + 1) +
           stat(o.lost, "", "", j * 4 + 2) + stat(Object.keys(o.isl).length, "", "", j * 4 + 3);
       }).join("") + "</div>";
   }
@@ -1251,7 +1251,7 @@ function score(el, vp, extra, sides) {
   sides = sides || E.SIDES;
   var doIt = function () {
     var prev = el._vp, html = sides.map(function (s) {
-      return '<span class="sc ' + s + '" role="button" tabindex="0" data-stat="vp:' + s + '"><b>' + NAME[s] + "</b> " + vpi(s, true) + '<span class="vpn" data-s="' + s + '">' + vp[s] + "</span>" + ((extra && extra[s]) || "") + "</span>";
+      return '<span class="sc ' + s + '" role="button" tabindex="0" data-stat="vp:' + s + '" aria-label="' + NAME[s] + ", " + vp[s] + ' Victory Points">' + (root.SFUI && SFUI.flag ? SFUI.flag(s) : "<b>" + NAME[s] + "</b>") + " " + vpi(s, true) + '<span class="vpn" data-s="' + s + '">' + vp[s] + "</span>" + ((extra && extra[s]) || "") + "</span>";
     }).join("");
     if (html === el._html) return;
     el._html = html; el.innerHTML = html; el._vp = {usa: vp.usa, china: vp.china};

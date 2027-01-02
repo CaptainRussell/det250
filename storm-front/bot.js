@@ -499,8 +499,9 @@ var BR_ORDER = {
 };
 function talentOrder(style, side) {
   var o = [], by = (BR_ORDER[side][style] || BR_ORDER[side].balanced);
-  /* the airlifter first: without one, no island. An aggressive staff opens with its own branch and buys one instead */
-  if (style !== "aggressive") o.push(side === "usa" ? "mobility" : "delivery");
+  /* the airlifter first, whatever the style: without one, no island (1 Jan 2027: an aggressive staff used to open with its
+     own branch and buy one later, and won 3 to 17% against a balanced one; now 28 to 33%) */
+  o.push(side === "usa" ? "mobility" : "delivery");
   by.forEach(function (b) { Object.keys(E.UPGRADES).forEach(function (k) { var u = E.UPGRADES[k]; if (u.branch === b && o.indexOf(k) < 0) o.push(k); }); });
   return o;
 }
