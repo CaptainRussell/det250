@@ -4,7 +4,7 @@ Computer staffs play each other to the end, many times over. The newest review i
 
 ## Full game review (2 Jan 2027)
 
-About 71,000 matches, computer against computer. Unless a line says it tried something else, they use the rules as they stand. Every row is at least 324 matches (36 for each of nine pairings of playing styles), so a win rate can be off by about 5 points either way from luck alone, or 4 with 648 matches. No combat number, cost or rule changed.
+About 73,500 matches, computer against computer. Unless a line says it tried something else, they use the rules as they stand. Every row is at least 324 matches (36 for each of nine pairings of playing styles), so a win rate can be off by about 5 points either way from luck alone, or 3 to 4 with 648 or more. No combat number, cost or rule changed.
 
 **The sides are even, except in an 8 day match on the Classic map.** With everything left to the computers, USA wins / China wins (the rest are draws):
 
@@ -12,14 +12,14 @@ About 71,000 matches, computer against computer. Unless a line says it tried som
 |---|---|---|
 | 8 | **39% / 56%** (972 matches) | 47% / 49% (648) |
 | 10 | 47% / 50% (648) | 45% / 52% (648) |
-| 12 | 50% / 49% (648) | 48% / 51% (648) |
+| 12 | 51% / 48% (972) | 46% / 52% (972) |
 | 15 | 52% / 47% (324) | 48% / 50% (324) |
 
 The early lean comes from the J-20's reach. It moves 5 tiles and shoots 2, so it hits things 7 tiles from where it starts; the F-22 hits at 5. Port Selang is 6 from both Main Bases, so China's fighters cover it from day 4 and the USA's don't yet. The USA loses its scout drone in the air by day 5 in 64 of 100 matches, China its own in 16. With the F-22's reach on the J-20, the same 648 matches came out 48% / 47%. The USA catches up by day 10. For a short match, pick a random map. Nothing was changed for it.
 
-A Main Base falls in about 1 match in 30 at 12 days (on Classic 31 of 648, on random maps 16) and about 1 in 13 at 15 days. Who fires first in a day makes no difference (same seeds, USA first, China first or a coin flip: 49/50, 49/50, 49/49).
+A Main Base falls in about 1 match in 30 at 12 days (on Classic 43 of 972, on random maps 23) and about 1 in 13 at 15 days. Who fires first in a day makes no difference (same seeds, USA first, China first or a coin flip: 49/50, 49/50, 49/49).
 
-**A match stays open.** The side ahead at the halfway mark goes on to win 42% of 12 day matches on Classic and 64% on random maps. Play the same match with different dice from day 4 on and a different side wins 38% of the time (from day 8, 26%). The usual winning margin is 19 points on Classic and 15 on random maps, and about a third of matches end within 10.
+**A match stays open.** The side ahead at the halfway mark goes on to win 42% of 12 day matches on Classic and 64% on random maps. Play the same match with different dice from day 4 on and a different side wins 38% of the time (from day 8, 26%). The usual winning margin is 18 points on Classic and 15 on random maps, and about a third of matches end within 10.
 
 **Where the points come from:** islands about half (claimed each day 35 to 44%, at the end 13 to 15%), units destroyed 20 to 22%, Outposts destroyed 11 to 15%, Show of force 12 to 16%, buildings almost nothing. An island is contested on the last day in about 1 match in 4, which costs its side 10 points (2 for the day and 8 for the end).
 
@@ -55,6 +55,21 @@ Strike their base does destroy a Main Base now and then: 37 of the USA's 648 mat
 **Injects favor nobody.** Forced on day 4, every card leaves the USA at 46 to 51% and China at 48 to 53% (648 matches each; with no card 48 and 50). The Solar storm changes nothing: the match ends the same in every match on day 4 and in 91 to 99% of them on day 8, because the computers never have a Data-link before day 7 and only a third of them do by day 8. Sea fog does little early (95 to 98% the same on day 4, about half on day 8).
 
 **Three Outposts at home, each with its own Supply depot, is a losing plan** for the computers: 17 to 21% for the USA, 10 to 14% for China.
+
+**What each seat decides in a day** (units to order, jobs open and approvals waiting; 648 matches of 12 days, both sides and both maps together):
+
+| | JFACC | DIRMOBFOR | A2 | A3 | A4/A7 | A5/A9 |
+|---|---|---|---|---|---|---|
+| Days 1 to 3 | 1.6 | 3.0 | 1.0 | 1.5 | 6.0 | 1.0 |
+| Days 4 to 6 | 2.8 | 3.9 | 1.1 | 3.2 | 6.3 | 1.6 |
+| Days 7 to 12 | 4.1 | 5.2 | 3.6 | 5.6 | 6.7 | 1.6 |
+
+**The A2 is the one seat that can run out of things to do.** Until an ISR Ops Center stands it has one scout drone. Once that's shot down, usually on day 4 or 5, the A2 goes two days in a row with no decision in 10% of matches for the USA and 7% for China. No other seat ever does. Two fixes were tried and neither is in the game:
+
+- A second scout drone for each side at the start barely helps (10% and 6%), because both get shot down. Classic 51/47, random maps 51/47.
+- Letting the A2 order a drone at the Main Base, with no ISR Ops Center needed, ends it: no A2 had an idle day in 648 matches. With the computers replacing every lost drone that way, the sides come out even (Classic 50/49, random maps 49/49).
+
+**With four cadets, the pairing matters.** DIRMOBFOR and A4/A7 in one cadet's hands is 9 decisions a day at the start and 11 later, while the A2's cadet has 1, then 3. Pairing the A2 with the A3 in its place leaves nobody above 8 and nobody below 2.
 
 **Changed in the computers:** the Aggressive style now takes the airlifter talent first like the other two (`talentOrder` in `bot.js`). Before, it picked Air Dominance or Rocket Force first and lost 97% of its Classic matches against a Balanced computer. Win rates from before this can't be compared pairing by pairing, but the totals moved by less than 5 points. Where the points come from, the injects and the dice checks were measured before that change; everything else after it.
 
