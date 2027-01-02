@@ -551,12 +551,11 @@ function fieldCells(st, side) {
   buildings(st, side).forEach(function (b) { if (RAMP[b.kind] && fieldAt(st, side, b.x, b.y)) out.push([b.x, b.y]); });
   return out;
 }
-/* Aircraft parked where their side has no field any more (its base was destroyed) are in the air again and need fuel like any other. */
+/* Aircraft on one of their side's fields are parked. Anywhere else (their base was destroyed) they are in the air again and need
+   fuel like any other. A ramp that finishes under an aircraft parks it (Captain Russell's full review, 1 Jan 2027: it stayed in
+   the air over its own ramp, with no repair or reload, and could still be shot at). */
 function offFields(st) {
-  living(st).forEach(function (u) {
-    if (!isAir(u) || !u.parked || u.x == null || fieldAt(st, u.side, u.x, u.y)) return;
-    u.parked = false;
-  });
+  living(st).forEach(function (u) { if (isAir(u) && u.x != null) u.parked = !!fieldAt(st, u.side, u.x, u.y); });
 }
 function nearField(st, side, x, y) {
   return fieldCells(st, side).reduce(function (m, c) { return Math.min(m, dist(x, y, c[0], c[1])); }, 99);
@@ -1222,6 +1221,20 @@ function moveCells(st, u, orders, first) {
   }
   return out;
 }
+/* A side's orders with every move that can't happen taken off. An aircraft whose move is turned down stays put, so a move into its
+   tile is turned down too, and so on until nothing changes: two aircraft never end the day in one open tile. */
+function movesOk(st, side, orders) {
+  var units = Object.assign({}, orders.units || {}), now = Object.assign({}, orders, {units: units}), again = true;
+  while (again) {
+    again = false;
+    st.units.forEach(function (u) {
+      var o = units[u.id], to = o && o.to; if (!to || !u.alive || u.side !== side) return;
+      if (moveCells(st, u, now, true).some(function (p) { return p[0] === to[0] && p[1] === to[1]; })) return;
+      units[u.id] = Object.assign({}, o, {to: null}); again = true;
+    });
+  }
+  return now;
+}
 /* The cell within n hexes that is closest to the target (fewest hexes, then the straightest line); same answer every time. */
 function stepToward(x, y, tx, ty, n) {
   if (dist(x, y, tx, ty) <= n) return [tx, ty];
@@ -1528,14 +1541,13 @@ function validate(st, side, orders) {
     if (!okd[key]) { errors.push(label + " needs the JFACC's approval."); return false; }
     out.approve[key] = true; return true;
   };
-  var spend = 0, have = st.supply[side] || 0; var opSites = [], sites = [];
+  var spend = 0, have = st.supply[side] || 0; var opSites = [], sites = [], moves = movesOk(st, side, orders);
   Object.keys(orders.units || {}).forEach(function (id) {
     var o = orders.units[id] || {}, u = unitById(st, id);
     if (!u || !u.alive || u.side !== side) { errors.push("No unit " + id + " to order."); return; }
     var d = def(u), c = {}, name = u.label;
     if (o.to) {
-      var ok = moveCells(st, u, orders, true).some(function (p) { return p[0] === o.to[0] && p[1] === o.to[1]; });
-      var tkn = !ok && airTaken(st, u, orders, true)[key(o.to[0], o.to[1])];
+      var ok = moves.units[id].to, tkn = !ok && airTaken(st, u, moves, true)[key(o.to[0], o.to[1])];
       if (ok) c.to = [o.to[0], o.to[1]]; else if (tkn) errors.push(name + ": " + tkn.label + " already ends the day in that tile."); else errors.push(name + ": can't reach that tile.");
     }
     if (o.loadout) { if (d.multirole && (o.loadout === "aa" || o.loadout === "strike" || o.loadout === "sead")) c.loadout = o.loadout; else errors.push(name + ": no loadout choice."); }
@@ -1631,7 +1643,7 @@ function validate(st, side, orders) {
     }
     if (damaged(u)) {
       if (o.strike || o.salvo || o.drop || o.lift || o.load) errors.push(name + " is damaged: it can't strike or carry today.");
-      c = u.parked ? {} : {to: rtbCell(st, u, orders)};
+      c = u.parked ? {} : {to: rtbCell(st, u, moves)};
     }
     out.units[id] = c;
   });

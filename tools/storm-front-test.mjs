@@ -2098,5 +2098,32 @@ for (const [s, foe, jets] of [["usa", "china", ["j20", "h6k"]], ["china", "usa",
   }
 }
 
+// Full game review (Captain Russell, 1 Jan 2027): what about 200 matches of random orders turned up, and the odd cases
+{
+  // a ramp that finishes under an aircraft parks it (it stayed in the air over its own ramp, with no repair or reload)
+  for (const [s, t] of [["usa", "f35"], ["china", "j35"]]) {
+    const g = real({ seed: 21 }), b = g.bases[s === "usa" ? "usa-main" : "cn-main"], at = E.siteCells(g, s, "sqops")[0], u = g.units.find(q => q.side === s && q.type === t), crew = g.units.find(q => q.side === s && E.UNITS[q.type].eng);
+    Object.assign(crew, { x: at[0], y: at[1] }); Object.assign(u, { x: at[0], y: at[1], parked: false });
+    const r = E.resolve(g, { [s]: { units: { [crew.id]: { site: "sqops" } } } }).state, v = E.unitById(r, u.id);
+    ok(E.buildings(r, s, "sqops").length === 1 && E.fieldAt(r, s, at[0], at[1]) === b.id && v.alive && v.parked, "a ramp that opens under a " + t + " parks it");
+  }
+  // one aircraft to an open tile, whatever chain of moves is asked for: a stays, b is sent to a's tile, c to b's
+  { const g = E.newGame({ seed: 22 }), j = g.units.filter(u => u.side === "usa" && E.isAir(u)).slice(0, 4), spot = [[8, 5], [9, 5], [10, 5], [11, 5]]; j.forEach((u, i) => Object.assign(u, { x: spot[i][0], y: spot[i][1], parked: false }));
+    for (const order of [[0, 1, 2, 3], [3, 2, 1, 0], [2, 0, 3, 1]]) {
+      const units = {}; order.forEach(i => { if (i) units[j[i].id] = { to: spot[i - 1] }; });
+      const v = E.validate(g, "usa", { units }); ok(!Object.values(v.orders.units).some(o => o.to) && v.errors.length === 3 && v.errors.every(e => /already ends the day in that tile/.test(e)), "a line of aircraft behind one that stays put all stay put " + v.errors.join(" | ")); }
+    const go = E.validate(g, "usa", { units: { [j[3].id]: { to: spot[2] }, [j[2].id]: { to: spot[1] }, [j[1].id]: { to: spot[0] }, [j[0].id]: { to: [7, 5] } } });
+    ok(!go.errors.length && j.every(u => go.orders.units[u.id].to), "and they all move up when the first one does"); }
+  // an airlifter shot down takes its infantry along: both count
+  { let shot = null;
+    for (let sd = 1; sd < 60 && !shot; sd++) { const g = E.newGame({ seed: sd }), c = g.units.find(u => u.type === "c17"), q = pack(g, c), h = g.units.find(u => u.type === "hq9"); g.units = [c, q, h]; Object.assign(c, { x: 6, y: 5, parked: false, hp: 1 }); q.x = 6; q.y = 5; Object.assign(h, { x: 5, y: 5 });
+      const vp = g.vp.china, r = E.resolve(g, {}); if (!E.unitById(r.state, c.id).alive && r.events.some(e => e.k === "kill" && e.unit === c.id)) shot = { gone: !E.unitById(r.state, q.id).alive, pts: r.events.filter(e => e.k === "kill").reduce((n, e) => n + (e.vp || 0), 0), n: r.events.filter(e => e.k === "kill").length }; }
+    ok(shot && shot.gone && shot.n === 2 && shot.pts === Math.ceil(E.UNITS.c17.cost / 4) + Math.ceil(E.UNITS.garrison.cost / 4), "a C-17 shot down loses the infantry aboard, and both score " + JSON.stringify(shot)); }
+  // the last day: an island the enemy contests pays neither its 2 points nor the 8 at the end
+  { const last = foe => { const g = E.newGame({ seed: 23 }), isl = E.SCENARIO.islands.find(i => i.id === "center"), c = isl.cells[0]; g.turn = g.turns; g.units = []; E.addOutpost(g, "usa", c[0], c[1]); g.vp = { usa: 0, china: 0 };
+      if (foe) { const j = E.addUnit(g, "china", "j20", [c[0] - 1, c[1]]); j.parked = false; } const r = E.resolve(g, {}).state; return r.over && r.vp.usa; };
+    ok(last(false) === 10 && last(true) === 0, "a contested island pays nothing on the last day, its 8 points at the end included " + last(false) + " " + last(true)); }
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
