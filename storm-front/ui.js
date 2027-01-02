@@ -2085,8 +2085,9 @@ function make(cfg) {
     drawNotes(notes);
     drawStrip(sd && O() ? sd : null);
     h += injectCard(sd, "now");
-    var cmdH = sd && O() ? cmdArea(sd, sel) : hasLog() ? tabsHtml([["log", logName()]], "log") : "";
-    if (!(sd && O())) ui.tabNow = hasLog() ? "log" : "acts";
+    /* a screen that only watches (White Cell, View as) keeps the written log a tab beside the panel, never in its place */
+    if (!(sd && O())) ui.tabNow = hasLog() && (!merged() || ui.ctab === "log") ? "log" : "acts";
+    var cmdH = sd && O() ? cmdArea(sd, sel) : hasLog() ? tabsHtml((merged() ? [["acts", "Match"]] : []).concat([["log", logName()]]), ui.tabNow) : "";
     /* a picked build tile explains itself in the selection box (Captain Russell, 13 Dec 2026) */
     var buyOn = sd && O() && ui.tabNow === "build" && ui.buy && ui.buy.item;
     var focusOn = sd && O() && (ui.tabNow === "focus" || ui.meTop) && ui.fview;
@@ -2890,7 +2891,7 @@ function make(cfg) {
         text: "Each radar plane follows " + (each > 1 ? each + " enemy units" : "one enemy unit") + " a day. " + (each > 1 ? "They stay" : "It stays") + " in sight through tomorrow, and attacks on " + (each > 1 ? "them" : "it") + " hit 15% better today.",
         body: ma.map(function (id) { var mok = E.markOk(O(), id); return '<div class="aimrow satrow"><span class="aimst">' + esc(nameOf(id)) + '</span><span class="tag ' + (mok ? "go" : "wait") + '">' + (mok ? "✓ Approved" : "Awaiting JFACC") + "</span>" + (cm && !mok ? '<button type="button" class="lnk" data-act="markclear" data-val="' + esc(id) + '">Clear</button>' : "") + "</div>"; }).join("") +
           (cm ? fs.length ? '<div class="aimrow satrow"><span class="aimst">' + (some ? "Pick one of the units in that tile" : CLK() + " it on the map, or pick here:") + '</span></div><div class="bunits trk tiles">' + fs.map(function (u) {
-            return '<button type="button" class="cp-row ' + u.side + (some && here(u) ? " urgent" : "") + '" data-act="track" data-val="' + esc(u.id) + '">' + thumb(u.type, u.side) + '<span class="cp-t"><b>' + esc(u.label || U[u.type].short) + '</b><small class="cp-s">Tile ' + esc(E.coord(u.x, u.y)) + "</small></span></button>"; }).join("") + "</div>"
+            return '<button type="button" class="cp-row ' + u.side + (some && here(u) ? " urgent" : "") + '" data-act="track" data-val="' + esc(u.id) + '">' + thumb(u.type, u.side) + '<span class="cp-t"><b' + ((u.label || U[u.type].short).length > 8 ? ' class="lng"' : "") + ">" + esc(u.label || U[u.type].short) + '</b><small class="cp-s">Tile ' + esc(E.coord(u.x, u.y)) + "</small></span></button>"; }).join("") + "</div>"
             : ma.length ? "" : '<p class="sub">No enemy in sight within ' + E.TRACK_R + " tiles of a radar plane.</p>"
             : canTeam("mark") && !lk && !ma.length ? '<p class="sub">' + (dr.length ? "It can track again once it is repaired." : "Buy a radar plane in Force Development.") + "</p>" : "")});
     }
@@ -3298,7 +3299,7 @@ function make(cfg) {
       : bySeat.map(function (s) {
         var ts = Object.keys(s.by), yours = ts.some(function (t) { return s.by[t].some(function (q) { return q.my; }); });
         if (sub) return s.by[sub] ? group(s.name + " · " + typeName(sub), yours, s.by[sub].map(function (q) { return uTile(q.u.id, [q], q.u.label); })) : null;
-        return ts.length ? group(s.name, yours, ts.map(function (t) { return uTile("t:" + t, s.by[t], typeName(t)); })) : null;
+        return ts.length ? group(s.name, yours, ts.map(function (t) { return uTile("t:" + t, s.by[t], U[t].slot || typeName(t)); })) : null;
       }).filter(Boolean);
     var T = F.tabs[seen1] = F.tabs[seen1] || {}; groups = tileFx(T, groups);
     clearTimeout(ui.fsT); if (T.next) ui.fsT = setTimeout(function () { stripTick(); }, T.next);

@@ -138,7 +138,8 @@ function whiteCoas() {
 function whiteSupply(g) {
   return '<section class="card"><h3>Supply and research</h3>' + E.SIDES.map(function (s) {
     var up = g.upgrades[s], done = Object.keys(up.done).map(function (k) { return E.UPGRADES[k].name; });
-    var bl = E.buildings(g, s).map(function (b) { return E.BUILDINGS[b.kind].short; });
+    var n = {}, bl; E.buildings(g, s).forEach(function (b) { n[b.kind] = (n[b.kind] || 0) + 1; });
+    bl = Object.keys(n).map(function (k) { return E.BUILDINGS[k].name + (n[k] > 1 ? " ×" + n[k] : ""); });
     return '<p class="brow"><span><b>' + NAME[s] + "</b> " + g.supply[s] + " supply, +" + E.incomeFor(g, s).total + " a day<br><small>Talents: " + esc(done.join(", ") || "none") +
       "<br>Buildings: " + esc(bl.join(", ") || "none") + "</small></span></p>";
   }).join("") + "</section>";

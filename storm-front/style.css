@@ -2338,7 +2338,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .lsteps li.next{border-color:#fff} .lsteps li.done{opacity:.65}
 .lsteps i{grid-row:1/3;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:900 13px system-ui;color:#fff;background:var(--usa)} .lsteps i.china{background:var(--china)} .lsteps .done i{background:#15803d}
 .lsteps b{font-size:14px;line-height:1.2} .lsteps small{font-size:12px;color:var(--d250-soft)} .lsteps small.usa{color:#7fb2ff} .lsteps small.china{color:#ffae6b}
-.lew{display:flex} .lew button{flex:1;padding-left:4px;padding-right:4px}
+.lew{display:flex} .cb-sel .lew button,.lew button{flex:1 1 auto;padding-left:6px;padding-right:6px;white-space:nowrap;font-size:12.5px} .cb-sel .coacard{overflow:visible;border-radius:0}
 
 /* Force Development fits the map (Captain Russell, 22 Dec 2026): on the desktop game screen it covers only the map frame,
    and the selection box at the left explains the picked item. As a pop-up (planning room, console, phone) its detail
@@ -3043,7 +3043,8 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .ttpop.site .bldp .pcard{padding:5px 5px 6px} .ttpop.site .bldp .pcard img{height:var(--bh);aspect-ratio:auto} .ttpop.site .bldp .pcard :is(.hvm,.hvw){height:var(--bh)} .ttpop.site .bldp .pcard .hvw .hvm{height:100%}
 .ttpop.site .bldp .pcard b{font-size:14.5px} .ttpop.site .bldp .pcard small{font-size:12.5px;min-height:18px} .ttpop.site .bldp .pcard:hover:not([aria-disabled]){border-color:var(--d250-pick)}
 @container fd (max-width:760px){.ttpop.site .ttbody{padding:8px} .ttpop.site .bldp .pcard b{line-height:1.12}  .ttpop.site .bldp{gap:6px} .ttpop.site .bldp .pcard b{font-size:12px} .ttpop.site .bldp .pcard small{font-size:11px}}
-@container fd (max-width:520px){.ttpop.site .bldp{grid-template-columns:repeat(2,minmax(0,1fr));--bh:84px}}
+@container fd (max-width:520px){.ttpop.site .bldp .pcard{padding:4px 4px 5px} .ttpop.site .bldp .pcard b{font-size:11px} .ttpop.site .bldp .pcard small{min-height:0} .ttpop.site .bldp .pcard .uniq{font-size:9px;padding:1px 4px}}
+@container fd (max-width:440px){.ttpop.site .bldp{grid-template-columns:repeat(2,minmax(0,1fr));--bh:84px} .ttpop.site .bldp .pcard b{font-size:12px}}
 .ttpop.site .pcard[aria-disabled="true"]{cursor:default}
 /* one line per target; a click opens its steps */
 .odr.opens{cursor:pointer} .oback{float:right;font-style:normal;font-size:11.5px;color:#fbbf24}
@@ -3067,7 +3068,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .cb-sel.fit1 .uhead .uthumb,.cb-sel.fit1 .tdpic{aspect-ratio:auto;height:96px;overflow:hidden} .cb-sel.fit1 .uhead .uthumb img,.cb-sel.fit1 .tdpic img{height:100%;width:100%;object-fit:cover}
 .cb-sel.fit2 .uhead{flex-direction:row;align-items:center} .cb-sel.fit2 .uhead>.uthumb{width:104px;height:59px;flex:none} .cb-sel.fit2 .uht b{font-size:17px}
 .cb-sel.fit3 .stiles{gap:2px;margin:4px 0} .cb-sel.fit3 .stile{padding:1px 6px} .cb-sel.fit3 .lead{font-size:13px;margin-top:5px} .cb-sel.fit3 .blk2{margin:5px 0 1px} .cb-sel.fit3 .uord{margin-top:6px;padding-top:6px}
-.cb-sel.fit3 .fpick .pcards.pic .pcard img{aspect-ratio:2.4} .cb-sel.fit3 .bunits.tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px} .cb-sel.fit3 .bunits.tiles:not(.trk) .cp-s{display:none} .cb-sel.fit3 .bunits.tiles .cp-t b{font-size:10px} .cb-sel.fit3 .bunits.tiles .cp-row:has(.cp-s.todo) b{color:#f5a524} .cb-sel.fit3 .mkr{padding:3px 6px} .cb-sel.fit3 .mkr .uthumb{width:56px;height:32px}
+.cb-sel.fit3 .fpick .pcards.pic .pcard img{aspect-ratio:2.4} .cb-sel.fit3 .bunits.tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px} .cb-sel.fit3 .bunits.tiles:not(.trk) .cp-s{display:none} .cb-sel.fit3 .bunits.tiles .cp-t b{font-size:10px} .cb-sel.fit3 .bunits.tiles.trk .cp-t b.lng{font-size:8.6px;letter-spacing:-.03em;line-height:1.34} .cb-sel.fit3 .bunits.tiles .cp-row:has(.cp-s.todo) b{color:#f5a524} .cb-sel.fit3 .mkr{padding:3px 6px} .cb-sel.fit3 .mkr .uthumb{width:56px;height:32px}
 .cb-sel.fit3 .tankl{gap:4px} .cb-sel.fit3 .tankr{padding:2px 6px;min-height:0} .cb-sel.fit3 .tankr>.uthumb{display:none} .cb-sel.fit3 .tankp .gsl{margin:4px 0} .cb-sel.fit4 .tankp .fnote,.cb-sel.fit4 .tankr.far{display:none}
 .cb-sel.fit3 .dmgnote{padding:4px 8px;margin:5px 0;font-size:12px;line-height:1.3} .cb-sel.fit4 .dmgnote b,.cb-sel.fit4 .dmgnote span{display:inline;font-size:12px} .cb-sel.fit4 .dmgnote b{margin-right:6px}
 .cb-sel.fit5 .ucard>.uhead~.lead,.cb-sel.fit5 .ucard:has(.uord)>.ubon,.cb-sel.fit5 .plnote,.cb-sel.fit5 .odds.many .odr:nth-child(n+3){display:none} .cb-sel.fit5 .mdpics img{aspect-ratio:2.6} .cb-sel.fit5 .uord *{margin-top:0} .cb-sel.fit5 .uord>*{margin-top:4px}
@@ -3075,6 +3076,9 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .cb-sel.fit6 .cellc .cp-t b small{display:none} .cb-sel.fit6 .cellc .bunits{gap:4px;margin:4px 0} .cb-sel.fit6 .gfight{padding:6px 10px} .cb-sel.fit6 .gfight p{margin:2px 0;font-size:12px;line-height:1.3} .cb-sel.fit6 .cellc .ist{padding:5px 10px}
 .cb-sel.fit6 .basec .mkr .uthumb{display:none} .cb-sel.fit6 .basec .mkr{padding:1px 6px} .cb-sel.fit6 .basec .bunits.tiles .uthumb{aspect-ratio:2.4}
 .cb-sel.fit6 .ucard:has(.uord)>.stiles,.cb-sel.fit6 .odds.many .odr:nth-child(n+2){display:none}
+/* the COA card: the perk's box gets slimmer first, then the step photos go */
+.cb-sel.fit3 .cobene.pk{grid-template-columns:64px 1fr;padding:6px 8px;font-size:12.5px;line-height:1.3} .cb-sel.fit3 .cobene.pk img{width:64px} .cb-sel.fit3 .lsteps{margin:7px 0;gap:4px} .cb-sel.fit3 .lsteps li{padding:4px 8px} .cb-sel.fit3 .coacard .bgh{margin:6px 0 3px}
+.cb-sel.fit4 .lsteps li:has(>img){grid-template-columns:26px 1fr} .cb-sel.fit4 .lsteps li>img{display:none} .cb-sel.fit4 .lsteps li:has(>img)>:is(b,small){grid-column:2} .cb-sel.fit5 .lsteps li{padding:2px 8px}
 .cb-sel.fit4 .fpick .fnote,.cb-sel.fit4 .fpick .pcard img,.cb-sel.fit4 .ucard:not(.stcard)>.blk2,.cb-sel.fit4 .odds.many .odr:nth-child(n+4){display:none}
 .cb-sel.fit3 .bdet .brow{padding:2px 0} .cb-sel.fit3 .stiles{grid-template-columns:repeat(3,minmax(0,1fr))} .cb-sel.fit3 .stile .sk{font-size:8.5px;letter-spacing:0} .cb-sel.fit3 .stile{gap:2px;padding:1px 4px} .cb-sel.fit3 .stile b{font-size:12px} .cb-sel.fit3 .pcards.cargo{grid-template-columns:repeat(4,minmax(0,1fr))} .cb-sel.fit3 .pcards.cargo .pcard b{font-size:11px} .cb-sel.fit3 .pcards.cargo .pcard small{font-size:10px}
 .cb-sel.fit3 .ubon{display:flex;gap:8px;padding:4px 8px;margin-top:5px} .cb-sel.fit3 .ubcs{margin:0} .cb-sel.fit3 .ubc{font-size:11px;padding:1px 8px} .cb-sel.fit3 .fpick .fnote{font-size:11px;line-height:1.2} .cb-sel.fit3 .fpick .pcard b{font-size:11.5px;white-space:nowrap} .cb-sel.fit3 .fpick .pcards.pic .pcard{padding:3px} .cb-sel.fit3 .uacts{gap:5px} .cb-sel.fit3 p.sub{margin:4px 0 2px} .cb-sel.fit3 .trkp{padding-top:5px} .cb-sel.fit3 .trkp .uhead>.uthumb{width:64px;height:36px} .cb-sel.fit3 .trkp .uht b{font-size:14px} .cb-sel.fit3 .trkp .uhead{margin-bottom:2px!important} .cb-sel.fit3 .mvline{margin-bottom:3px} .cb-sel.fit4 .trk .cp-s{display:none!important} .cb-sel.fit3 .odds li{padding:2px 8px} .cb-sel.fit3 .fpick .pcards.pic .pcard{padding-bottom:3px} .cb-sel.fit3 .warn{padding:4px 8px;font-size:12.5px} .cb-sel.fit3 .gslot{height:40px} .cb-sel.fit3 .gslots{margin:4px 0 2px}
@@ -3087,7 +3091,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .rt .ctl{left:auto;right:6px}
 @container (max-width:900px){.fscols:not(.blds) .fst.lng b{font-size:8.3px;letter-spacing:-.03em}}
 /* every unit type on the field on a small laptop: names fill their tile edge to edge before anything is cut off */
-@container (max-width:800px){.fscols:not(.blds) .fst b{text-overflow:clip;padding-left:1px;padding-right:1px;text-align:center;letter-spacing:-.03em} .fscols:not(.blds) .fst.lng b{font-size:7.7px;letter-spacing:-.05em}}
+@container (max-width:800px){.fscols:not(.blds) .fst b{text-overflow:clip;padding-left:0;padding-right:0;text-align:center;font-size:9.2px;letter-spacing:-.035em} .fscols:not(.blds) .fst.lng b{font-size:7.5px;letter-spacing:-.05em}}
 .d1u{width:72px}
 @media (max-width:1400px){.pmap .pmpin span{display:none} .pmap .pmpin{padding:6px 10px}}
 
