@@ -772,9 +772,9 @@ function stepBar(plan, side, n, seats, ph, tent) {
 /* The Modernization step is the game's own Modernization window, where the map sits (Captain Russell, 27 Dec 2026), with
    its You / Enemy switch; the first talent is picked on the tree itself. */
 function flagArt(sd) { return art("flag-" + sd + ".webp"); }
-/* the side's flag stands for its name in a heading (Captain Russell, 26 Dec 2026) */
 /* beside a side's written name: the flag alone, since the name already says whose it is */
 function flagPic(sd) { return root.SFUI && root.SFUI.flag ? root.SFUI.flag(sd) : ""; }
+/* the side's flag stands for its name in a heading (Captain Russell, 26 Dec 2026) */
 function flagTag(sd) { return root.SFUI && root.SFUI.img ? root.SFUI.img("flag-" + sd + ".webp", "kflag", NAME[sd]) : NAME[sd] + " "; }
 function S2() { return root.SFUI; }
 /* a match that hasn't begun, for the tree: one research point, or the first talent locked in */
