@@ -3080,6 +3080,8 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .cb-sel.fit6 .cellc .cp-t b small{display:none} .cb-sel.fit6 .cellc .bunits{gap:4px;margin:4px 0} .cb-sel.fit6 .gfight{padding:6px 10px} .cb-sel.fit6 .gfight p{margin:2px 0;font-size:12px;line-height:1.3} .cb-sel.fit6 .cellc .ist{padding:5px 10px}
 .cb-sel.fit6 .basec .mkr .uthumb{display:none} .cb-sel.fit6 .basec .mkr{padding:1px 6px} .cb-sel.fit6 .basec .bunits.tiles .uthumb{aspect-ratio:2.4}
 .cb-sel.fit6 .ucard:has(.uord)>.stiles,.cb-sel.fit6 .odds.many .odr:nth-child(n+2){display:none}
+/* a base or tile card that still runs past the pane gives up its Close link: Esc, or a second click on the tile, closes it */
+.cb-sel.fit6 .cellc>.bdrow:has(>[data-act="baseclose"]),.cb-sel.fit6 .basec>.bdrow:has(>[data-act="baseclose"]){display:none}
 /* the COA card: the perk's box gets slimmer first, then the step photos go */
 .cb-sel.fit3 .cobene.pk{grid-template-columns:64px 1fr;padding:6px 8px;font-size:12.5px;line-height:1.3} .cb-sel.fit3 .cobene.pk img{width:64px} .cb-sel.fit3 .lsteps{margin:7px 0;gap:4px} .cb-sel.fit3 .lsteps li{padding:4px 8px} .cb-sel.fit3 .coacard .bgh{margin:6px 0 3px}
 .cb-sel.fit4 .lsteps li:has(>img){grid-template-columns:26px 1fr} .cb-sel.fit4 .lsteps li>img{display:none} .cb-sel.fit4 .lsteps li:has(>img)>:is(b,small){grid-column:2} .cb-sel.fit5 .lsteps li{padding:2px 8px}

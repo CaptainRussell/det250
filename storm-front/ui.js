@@ -2168,6 +2168,9 @@ function make(cfg) {
     if (inner) return '<div class="hintc in"><p class="hint-mouse"><b>Left click</b> a unit to select it. ' + (look() ? "Orders open on day 1." : "<b>Right click</b> to move or attack.") + '</p>' +
       '<p class="hint-touch"><b>Tap</b> a unit, then <b>tap</b> where it goes.</p>' +
       '<p class="keys"><kbd>N</kbd> next unit <kbd>H</kbd> hold <kbd>Del</kbd> clear <kbd>Esc</kbd> cancel <kbd>F</kbd> Force Development <kbd>M</kbd> Modernization <kbd>P</kbd> pin</p></div>';
+    if (!look() && st().over) return '<section class="card hintc"><p class="hint-mouse">The game is over, so there are no more orders. <b>Left click</b> a unit to read it.</p>' +
+      '<p class="hint-touch">The game is over, so there are no more orders. <b>Tap</b> a unit to read it.</p>' +
+      (sd ? '<p class="note">Point at any tile to read it. Click it to keep it here.</p>' : "") + "</section>";
     return '<section class="card hintc"><p class="hint-mouse"><b>Left click</b> a unit to select it. ' + (look() ? "Orders open on day 1." : "<b>Right click</b> to move or attack.") + '</p>' +
       '<p class="hint-touch"><b>Tap</b> a unit to select it, then <b>tap</b> where it should go or what it should hit.</p>' +
       '<p class="keys"><kbd>N</kbd> next unit <kbd>H</kbd> hold <kbd>Del</kbd> clear orders <kbd>Esc</kbd> cancel</p>' +
@@ -2218,7 +2221,7 @@ function make(cfg) {
         row("Each island you claim", "+" + SC.income.island + " a day" + (perk("port") ? " (port +" + (SC.income.island + 2) + ")" : "")),
         perk("stockpile") ? row("First to claim the stockpile island", "+6") : "",
         row(F.logistics + " main effort", "+4"),
-        s === "china" ? row("War reserves talent", "your base can build a second depot") : ""]);
+        s === "china" ? row("War reserves talent", "a second depot") : ""]);
       h += list("How you spend it", [row("Buildings", "A4/A7 approves"), row("Everything else", "JFACC approves")]).replace(/class="up"/g, "");
     } else {
       var X = E.XP, bx = E.xpOf(g, s);
@@ -2941,8 +2944,8 @@ function make(cfg) {
     if (unitCards) {
       h += '<p class="agh"><span>Your units</span><small>' + (lk ? "" : idle.length ? idle.length + " without orders" : "every unit has orders") + "</small></p>";
       h += '<div class="ucards">' + mineU.map(function (u) {
-        var d = U[u.type], bits = ordBits(u), pend = false, none = !(O().units[u.id] && Object.keys(O().units[u.id]).length), ai = offMap(u) ? aiOf(u) : null, noTxt = "No orders";
-        if (ai) { none = !ai.done; if (none) noTxt = "No photo yet"; bits = [String(ai.card != null ? ai.card : ai.status).replace(/<[^>]*>/g, "")]; if (ai.card === "") none = true; else if (ai.card === "Pending approval") { none = false; pend = true; } }
+        var d = U[u.type], bits = ordBits(u), pend = false, none = !(O().units[u.id] && Object.keys(O().units[u.id]).length), ai = offMap(u) ? aiOf(u) : null, noTxt = g.over ? "&nbsp;" : "No orders";
+        if (ai) { none = !ai.done; if (none && !g.over) noTxt = "No photo yet"; bits = [String(ai.card != null ? ai.card : ai.status).replace(/<[^>]*>/g, "")]; if (ai.card === "") none = true; else if (ai.card === "Pending approval") { none = false; pend = true; } }
         if (E.damaged(u)) { none = false; bits = [u.parked ? "Parked for repair" : "Heading home for repair"]; }
         if (u.aboard) { var cr = unit(u.aboard); none = false; bits = ["Aboard " + (cr ? cr.label : "airlift")]; }
         else if (u.work) { none = false; bits = [workSay(u)]; }
@@ -2960,7 +2963,8 @@ function make(cfg) {
           '<b><span class="uic">' + icon(lookOf(u), sd) + "</span>" + esc(u.label) + "</b><small>" + (samWait ? "Lock in its posture" : dcWait ? "Lock in its look" : cgWait ? "Lock in its cargo" : none ? (u.rest === g.turn ? "Sitting out today" : noTxt) : esc(bits.join(", ") || "Orders set")) + "</small></button>";
       }).join("") + "</div>";
     }
-    if (has("mainEffort")) { var fo = E.focusOf(o.mainEffort);
+    /* once the match is over only what can still be read stays: nothing left to pick, track or approve (2 Jan 2027) */
+    if (has("mainEffort") && !g.over) { var fo = E.focusOf(o.mainEffort);
       cards.push(acard({art: img(fo ? focusArt(fo, cfg.side()) : "br-coa" + (cfg.side() === "china" ? "-china" : ""), "", ""), title: "Main effort", act: "mepick", on: !!ui.mePick, done: !!fo && !!o.meLock, todo: !(fo && o.meLock) && !lk, urgent: !(fo && o.meLock) && !lk && canTeam("mainEffort"),
         status: fo ? esc(fo.name) + (o.meLock ? ", locked in" : ": lock it in") : "Pick one and lock it in"})); }
     /* Modernization: the side's talent tree, its own card right under Force Development (Captain Russell, 25 Dec 2026).
@@ -2971,7 +2975,7 @@ function make(cfg) {
     var fdc = fdCard(sd); if (fdc) cards.unshift(fdc);
     /* The rest pick into the selection box, where their options live (Captain Russell, 13 Dec 2026). A screen
        without a selection box (the White Cell console) keeps the options on the card. */
-    actionItems(sd).forEach(function (q) {
+    if (!g.over) actionItems(sd).forEach(function (q) {
       /* The Satellite card shows no line under the title; the gold glow says when they wait (Captain Russell, 14 Dec 2026). */
       var qs = q.k === "sat" ? "" : q.status;
       if (q.k === "sat" && unitCards && mineU.some(function (u) { var a = offMap(u) && aiOf(u); return a && a.k === q.k; })) return;   /* it is a unit card above */
@@ -3249,7 +3253,7 @@ function make(cfg) {
       if (d.eng && !u.aboard && !u.work && !Object.keys((O().units || {})[u.id] || {}).length && (b = E.hurtAt(g, u.side, u.x, u.y)) && E.baseHurt(b) && !E.fixWhy(g, u.side, u, O())) return "can repair " + (b.name || "the " + B[b.kind].name);
       return ""; };
     /* a screen with no units of its own (the JFACC) shows them all at full strength */
-    var some = myUnits().length > 0, now = Date.now(), turn = st().turn, hold = stripHold(sd), n = {units: 0, blds: 0}, open = 0;
+    var fin = !!st().over, some = !fin && myUnits().length > 0, now = Date.now(), turn = st().turn, hold = stripHold(sd), n = {units: 0, blds: 0}, open = 0;
     var bySeat = E.SEATS.map(function (s) {
       var by = {}; seatUnits(sd, s.id).forEach(function (u) { if (hold.unit(u)) return; n.units++; (by[u.type] = by[u.type] || []).push(uState(u)); });
       return {name: s.name.split(" /")[0], by: by};
@@ -3276,7 +3280,7 @@ function make(cfg) {
     var tile = function (key, cls, attrs, label, art, mark, name, why) { return {k: key, h: '<button type="button" class="fst' + cls + (name.length > 7 ? " lng" : "") + '"' + attrs + ' aria-label="' + esc(label) + '"' + (why ? ' title="' + esc(why) + '"' : "") + '><span class="fsp">' + art + mark + "</span><b>" + esc(name) + "</b></button>"}; };
     /* where a unit stands today: wt what it waits on, no why it can't act, has its orders are set */
     function uState(u) {
-      var my = ctl(u) === "mine", wt = my ? waits(u) : "", no = my && !wt ? blockedWhy(u) : "", has = my && !wt && !no && ordered(u);
+      var my = !fin && ctl(u) === "mine", wt = my ? waits(u) : "", no = my && !wt ? blockedWhy(u) : "", has = my && !wt && !no && ordered(u);
       return {u: u, my: my, wt: wt, no: no, has: has, say: u.label + (u.x != null ? ", " + sec([u.x, u.y]) : "") + (my ? wt ? ": " + wt : no ? ": " + no : u.aboard ? ": aboard " + ((unit(u.aboard) || {}).label || "an airlifter") : u.work ? ": " + workSay(u).toLowerCase() : E.damaged(u) ? ": heading home for repair" : has ? ": orders set" : waitsLift(u) ? ": waiting for airlift" : ": no orders yet" : "")};
     }
     /* one unit, or a slot of several: it glows while any of them waits, and gets its check once every one is done */
