@@ -10,7 +10,7 @@
    Since 20 Dec 2026 (Captain Russell) there are no Done marks and no JFACC commit: the day ends when the clock runs
    out or the White Cell presses Resolve now, and each side's draft goes through as it stands. Nothing about the map
    goes to a device before planning starts. */
-/* To a device: {t:"state", ...} (see stateFor) and {t:"err", text}. */
+/* To a device: {t:"state", ...} (see stateFor and sideFor) and {t:"err", text}. */
 (function () {
 "use strict";
 var E = window.SFEngine, NAME = E.SIDE_NAME, esc = SFUI.esc;
@@ -64,26 +64,28 @@ function stateFor(cid) {
   Object.keys(H.seats).forEach(function (k) { var c = H.clients[H.seats[k]]; seats[k] = c ? c.name : "Taken"; if (c && c.key) keys[k] = c.key; if (isTP(k)) { seats[k] = "Computer"; bots[k] = 1; } });
   var s = {t: "state", code: H.code, phase: H.phase, secs: H.secs, left: H.phase === "replay" ? nextIn() : leftMs(), paused: H.left != null, seats: seats, seatKeys: keys, seatBots: bots, mine: seatsOf(cid),
     turn: H.game.turn, turns: H.game.turns, over: H.game.over, winner: H.game.winner, wonBy: H.game.wonBy};
-  /* the lobby gets seats only: no map, units or plan until the White Cell starts planning (Captain Russell, 20 Dec 2026) */
   if (sd) s.side = sd;
-  if (sd && H.phase !== "lobby") {
-    var same = oneGo && oneGo[sd]; if (same) return Object.assign(s, same);
-    s.view = E.view(lookGame(sd), sd, H.drafts[sd], H.drafts[E.OTHER[sd]]);
-    s.draft = H.drafts[sd];
-    s.requests = H.requests[sd];
-    s.events = E.eventsFor(H.game, H.events, sd);
-    /* the last day that has played (none yet when an inject is released on day 1) */
-    s.lastTurn = !H.events.length ? null : H.phase === "over" ? H.events[0].turn : H.game.turn - 1 || null;
-    s.plan = H.plans[sd];
-    if (H.phase === "over") s.aar = {game: {winner: H.game.winner, wonBy: H.game.wonBy, vp: H.game.vp, islands: H.game.islands, injects: H.game.injects,
-        moe: (function () { var o = {}; o[sd] = (H.game.moe || {})[sd] || []; return o; })(),
-        me: (function () { var o = {}; o[sd] = H.game.history.map(function (h) { return h.orders[sd] ? h.orders[sd].mainEffort : null; }); return o; })()}, snaps: H.snaps,
-      events: [null].concat(H.turns.map(function (t) { return E.eventsFor(H.game, t.events, sd); }))};
-    if (oneGo) { same = oneGo[sd] = {}; ["view", "draft", "requests", "events", "lastTurn", "plan", "aar"].forEach(function (k) { if (k in s) same[k] = s[k]; }); }
-  }
   return s;
 }
-function push(cid) { if (!net || cid === TP || WATCHING) return; var c = H.clients[cid]; if (c && c.white) return pushWhite(cid); net.send(cid, stateFor(cid)); }
+/* The match as one side sees it, the same for all its seats. The lobby gets seats only: no map, units or plan until the White
+   Cell starts planning (Captain Russell, 20 Dec 2026). While everyone is being told (pushEach), it's worked out once a side. */
+var oneGo = null;
+function sideFor(sd) {
+  if (!sd || H.phase === "lobby") return null;
+  if (oneGo && oneGo[sd]) return oneGo[sd];
+  var s = {view: E.view(lookGame(sd), sd, H.drafts[sd], H.drafts[E.OTHER[sd]]), draft: H.drafts[sd], requests: H.requests[sd],
+    events: E.eventsFor(H.game, H.events, sd),
+    /* the last day that has played (none yet when an inject is released on day 1) */
+    lastTurn: !H.events.length ? null : H.phase === "over" ? H.events[0].turn : H.game.turn - 1 || null,
+    plan: H.plans[sd]};
+  if (H.phase === "over") s.aar = {game: {winner: H.game.winner, wonBy: H.game.wonBy, vp: H.game.vp, islands: H.game.islands, injects: H.game.injects,
+      moe: (function () { var o = {}; o[sd] = (H.game.moe || {})[sd] || []; return o; })(),
+      me: (function () { var o = {}; o[sd] = H.game.history.map(function (h) { return h.orders[sd] ? h.orders[sd].mainEffort : null; }); return o; })()}, snaps: H.snaps,
+    events: [null].concat(H.turns.map(function (t) { return E.eventsFor(H.game, t.events, sd); }))};
+  if (oneGo) oneGo[sd] = s;
+  return s;
+}
+function push(cid) { if (!net || cid === TP || WATCHING) return; var c = H.clients[cid]; if (c && c.white) return pushWhite(cid); net.send(cid, stateFor(cid), sideFor(sideOf(cid))); }
 /* A White Cell screen gets the whole match, both staffs, at most every 0.6 s. The game's history goes as each day's
    main efforts only (the screen never resolves a day), and the after action review data only at the end. */
 function lightGame(g) {
@@ -228,8 +230,6 @@ function moveRoom(m) {
 }
 var frozen = false;   /* leaving for another match, or this match is open in another tab: nothing here runs it any more */
 function pushAll() { pushEach(); save(); render(); }
-/* the seats of one side see the same match, so each side's view is worked out once per round of updates */
-var oneGo = null;
 function pushEach() { oneGo = {}; try { Object.keys(H.clients).forEach(push); } finally { oneGo = null; } }
 /* One laptop can run five matches with 60 seats (desk/), so it can't redraw and save everything for every click (2 Jan 2027: late in
    a match it froze for seconds when everyone clicked at once). Whoever sent an order gets the answer at once. Everyone else, the save
