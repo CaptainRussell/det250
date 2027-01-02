@@ -274,7 +274,7 @@ var SIMPLE = [
   "A tile isn't a set distance and a day isn't 24 hours. Move is how far a unit gets in one turn, not its top speed, so a tanker can cover more tiles than a fighter.",
   "One aircraft on the map stands for a squadron. Refueling, arming and repairs take real crews hours of work; here they happen overnight if the aircraft lands in the right place.",
   "The ranges, odds and costs were picked to make a fair game. The real ones are classified or argued over, so don't quote these.",
-  "Your six seats blend two real things: the air operations center that runs the air war each day, and the A-staff behind the commander.",
+  "Your six seats blend two real things: the air operations center that runs the air war each day, and the A-staff behind the commander. A real DIRMOBFOR advises and coordinates, and the center's air mobility division tasks the aircraft.",
   "Each staff orders everything on its side. In real life the U.S. Army runs Patriot batteries, and China's Rocket Force runs the DF-26.",
   "Both sides use the same six seats so everyone learns one staff. China's air force is organized differently.",
   "A real staff writes an operations order and an air tasking order. Here the COA you lock in and the orders you give each day stand in for them."
