@@ -671,7 +671,7 @@ function make(cfg) {
     a = Math.floor(a * 20) / 20;
     if (HEAD && HEAD.key === key && a >= HEAD.a && a < HEAD.a + .15) a = HEAD.a;
     HEAD = {key: key, a: a};
-    var half = need * a / 2, x = Math.max(l + 12 + half, Math.min(r - 12 - half, c));
+    var half = need * a / 2, x = need * a > full ? (l + r) / 2 : Math.max(l + 12 + half, Math.min(r - 12 - half, c));
     tb.style.setProperty("--hz", a); tb.style.setProperty("--hh", Math.ceil(44 * a * rows + 6 * (rows - 1)) + "px");
     tb.style.setProperty("--hcx", Math.round(x - box.left) + "px");
   }
@@ -3447,7 +3447,7 @@ function make(cfg) {
       O().mainEffort = val || null; changedTeam("mainEffort"); return redraw();
     }
     if (act === "fdopen") { ttToggle(!(tt.open && ttDock() && tt.tab !== "tree"), null, "buy"); return; }
-    if (act === "inject") { var iw = ui.inj === val; ui.pick = null; only("inj"); ui.inj = iw ? null : val; return redraw(); }
+    if (act === "inject" && val) { var iw = ui.inj === val; ui.pick = null; only("inj"); ui.inj = iw ? null : val; return redraw(); }   /* with no card named it is the White Cell's Release button, which the page answers */
     if (act === "apick") { var was = ui.act === val; only("act"); ui.act = was ? null : val;
       if (ui.act === "mark" && canTrack() && tracksLeft() > 0 && !look() && view().enemies.some(canAdd)) ui.pick = "mark";   /* a track to spare: straight to the map */
       return redraw(); }

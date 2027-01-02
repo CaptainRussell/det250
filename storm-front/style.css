@@ -2273,11 +2273,13 @@ abbr.term:hover,abbr.term:focus-visible{text-decoration-color:var(--d250-pick);c
 }
 /* narrow desktop windows: a shorter Victory Points box, and test mode puts the group under its pickers */
 @media (min-width:1000px) and (max-width:1199px){.sfgame .toolbar .sc small{display:none}}
-@media (min-width:1000px) and (max-width:1299px){
+@media (min-width:1000px) and (max-width:1359px){
   .sfgame.sftest .toolbar{flex-wrap:wrap;row-gap:6px}
   .sfgame.sftest .toolbar>.tb-right{margin-left:auto}
   .sfgame.sftest .toolbar>.scorewrap{position:static;transform:none;order:3;flex:0 0 100%;margin:0}
 }
+@media (min-width:1000px) and (max-width:1599px){.sfgame.sftest .toolbar .pill.test{display:none}}
+@media (min-width:1200px) and (max-width:1439px){.sfgame.sftest .toolbar .asbox{font-size:0;gap:0} .sfgame.sftest .toolbar .asbox select{font-size:14px}}
 /* test mode's two pickers stack beside the score, which leaves it the width */
 .tb-picks{display:contents}
 @media (min-width:1200px){.tb-picks{display:flex}}
@@ -2552,7 +2554,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .fsback{flex:none;align-self:stretch;display:grid;place-content:center;justify-items:center;gap:2px;width:52px;padding:0 4px;border:1px solid var(--d250-line-strong);border-radius:8px;background:var(--d250-surface-2);color:var(--d250-ink);font:700 10.5px/12px system-ui,sans-serif;cursor:pointer}
 .fsback i{font:800 22px/18px system-ui,sans-serif} .fsback:hover,.fsback:focus-visible{border-color:var(--d250-pick)}
 /* a small laptop: narrower tabs and tighter names, so every type of a big force still fits */
-@container (max-width:900px){.fscols{--tb:92px} .fstabs{width:82px} .fstrip .fstabs button{padding-left:7px;padding-right:7px;font-size:12px} .fscols:not(.blds) .fst b{padding-left:3px;padding-right:2px;font-size:9.5px;letter-spacing:-.01em} .fsn{right:2px;bottom:2px;padding:0 3px;font-size:11px;line-height:14px}}
+@container (max-width:900px){.fscols{--tb:92px} .fstabs{width:82px} .fstrip .fstabs button{padding-left:6px;padding-right:6px;gap:3px;font-size:11.5px;letter-spacing:-.01em} .fscols:not(.blds) .fst b{padding-left:3px;padding-right:2px;font-size:9.5px;letter-spacing:-.01em} .fsn{right:2px;bottom:2px;padding:0 3px;font-size:11px;line-height:14px}}
 .fst.denied .fsp img{filter:grayscale(1) brightness(.6)}
 .fst b{display:block;padding:2px 5px 3px;font-size:10.5px;line-height:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* a unit or building that joins or leaves (tileFx in ui.js): the tile opens its place and lands with a green flash, or
@@ -3080,6 +3082,8 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 /* the padlock sits at the right, clear of a long name */
 .rt .ctl{left:auto;right:6px}
 @container (max-width:900px){.fscols:not(.blds) .fst.lng b{font-size:8.3px;letter-spacing:-.03em}}
+/* every unit type on the field on a small laptop: names fill their tile edge to edge before anything is cut off */
+@container (max-width:800px){.fscols:not(.blds) .fst b{text-overflow:clip;padding-left:1px;padding-right:1px;text-align:center;letter-spacing:-.03em} .fscols:not(.blds) .fst.lng b{font-size:7.7px;letter-spacing:-.05em}}
 .d1u{width:72px}
 @media (max-width:1400px){.pmap .pmpin span{display:none} .pmap .pmpin{padding:6px 10px}}
 

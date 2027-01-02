@@ -820,13 +820,22 @@ function bigCode() {
 var resetArmed = 0, endArmed = 0;
 /* a button's words, leaving its icon */
 function say(t, x) { (t.querySelector("span") || t).textContent = x; }
+/* copies a link, and only says so once it is copied; a browser that blocks the clipboard gets the older way */
+function copyLink(t, url) {
+  var old = function () {
+    var a = document.createElement("textarea"), ok = false; a.value = url; a.readOnly = true; a.style.cssText = "position:fixed;top:0;left:0;opacity:0"; document.body.appendChild(a); a.select();
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    a.remove(); say(t, ok ? "Copied" : "The browser blocked the copy");
+  };
+  try { navigator.clipboard.writeText(url).then(function () { say(t, "Copied"); }, old); } catch (e) { old(); }
+}
 function onPanel(act, t) {
   /* a White Cell screen may open the plans and the room code, nothing that changes the match */
   if (WATCHING && !(act === "opord" || act === "bigcode" || (act && act.indexOf("p-") === 0))) return;
   if (act === "wc-ok" || act === "wc-drop") { var wc = H.clients[t.dataset.cid]; if (!wc || !wc.white) return;
     if (act === "wc-ok") wc.ok = true; else { delete H.clients[t.dataset.cid]; if (net) net.send(t.dataset.cid, {t: "wstate", ok: false, code: H.code, gone: true}); }
     return pushAll(); }
-  if (act === "wc-copy") { try { navigator.clipboard.writeText(watchUrl()); say(t, "Copied"); } catch (e) {} return; }
+  if (act === "wc-copy") return copyLink(t, watchUrl());
   if (act === "inject") return releaseInject();
   if (act === "savegame") return saveGame();
   if (act === "loadgame") {
@@ -873,7 +882,7 @@ function onPanel(act, t) {
   if (act === "tp-level") { H.tpLevel = H.tpLevel || {}; H.tpLevel[t.dataset.side] = t.dataset.v; return pushAll(); }
   if (act === "tp-style") { H.tpStyle = H.tpStyle || {}; H.tpStyle[t.dataset.side] = t.value; save(); return; }
   if (act === "kick") { delete H.seats[t.dataset.seat]; return pushAll(); }
-  if (act === "copy") { try { navigator.clipboard.writeText(joinUrl()); say(t, "Copied"); } catch (e) {} return; }
+  if (act === "copy") return copyLink(t, joinUrl());
 }
 function drawTop() {
   var g = H.game;
