@@ -415,6 +415,7 @@ button,input,select{font:inherit;color:inherit}
 .ppage .for{display:inline-block;padding:3px 12px;border-radius:999px;font-weight:700;color:#fff}
 .ppage .for.usa{background:#2563eb} .ppage .for.china{background:#ea580c}
 .ppage .toc{margin:10px 0 14px}
+.ppage .keep{margin-top:18px}
 .pmapbox{position:relative;width:100%;max-width:760px;aspect-ratio:16.5/12.413;border-radius:10px;overflow:hidden}
 .pmapbox svg{position:absolute;inset:0;width:100%;height:100%}
 .pmap-ov .sl{fill:none;stroke:rgba(255,255,255,.35);stroke-width:.03}
@@ -443,6 +444,7 @@ button,input,select{font:inherit;color:inherit}
   /* two columns of references and the three talent branches side by side: 14 printed pages a packet, not 17 */
   .ppage .refs{display:block;columns:2;column-gap:10px} .ppage .ref{margin:0 0 8px;padding:7px 10px;font-size:8.5pt} .ppage .ref h4{font-size:9.5pt;margin:2px 0} .ppage .ref .rnum{font-size:8pt} .ppage .refs>.note{break-inside:avoid}
   .ppage .tbranches{display:grid;grid-template-columns:repeat(3,1fr);gap:0 14px}
+  .ppage .keep{break-inside:avoid;margin-top:8px} .ppage .keep ul{columns:2;column-gap:22px;font-size:8.8pt} .ppage .keep li{break-inside:avoid}
   .gtable th,.gtable td{border-color:#bbb}
   .ref a,.ppage a{color:#000;text-decoration:underline}
   .ref .rnum{color:#fff!important}

@@ -269,6 +269,18 @@ function mapSvg(side, example) {
   return '<div class="pmapbox">' + svg + o + "</svg></div>";
 }
 
+/* ---------- where the game cuts corners (Captain Russell's full review, 2 Jan 2027), so nobody learns the wrong thing from it ---------- */
+var SIMPLE = [
+  "A tile isn't a set distance and a day isn't 24 hours. Move is how far a unit gets in one turn, not its top speed, so a tanker can cover more tiles than a fighter.",
+  "One aircraft on the map stands for a squadron. Refueling, arming and repairs take real crews hours of work; here they happen overnight if the aircraft lands in the right place.",
+  "The ranges, odds and costs were picked to make a fair game. The real ones are classified or argued over, so don't quote these.",
+  "Your six seats blend two real things: the air operations center that runs the air war each day, and the A-staff behind the commander.",
+  "Each staff orders everything on its side. In real life the U.S. Army runs Patriot batteries, and China's Rocket Force runs the DF-26.",
+  "Both sides use the same six seats so everyone learns one staff. China's air force is organized differently.",
+  "A real staff writes an operations order and an air tasking order. Here the COA you lock in and the orders you give each day stand in for them."
+];
+function simpleHtml() { return "<ul>" + SIMPLE.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>"; }
+
 /* ---------- the scenario packet ---------- */
 /* written from the match's map, so a random map's packet names its own islands, cities and sea */
 function context() {
@@ -314,7 +326,7 @@ function packetHtml(side, example) {
   var them = E.OTHER[side], h = "";
   h += '<section class="ppage cover"><p class="kick">Storm Front · Scenario packet</p><h2>' + esc(SC.random ? "Random map: " + SC.layoutName + ", " + SC.islands.length + " islands" : SC.name) + "</h2><p class=\"for " + side + '">' + NAME[side] + " staff</p>" +
     '<p>Read this before the match.' + (example ? " The map is an example: your match will have its own islands and coasts. The forces and the rules are the same." : " The map, the forces and the rules are the ones your match uses.") + "</p>" +
-    '<ol class="toc"><li>Situation: the operational environment and strategic context</li><li>Intelligence report</li><li>Your force laydown</li><li>Objectives and how the game is scored</li><li>Guide, one page per seat</li><li>Reference: doctrine excerpts</li></ol>' + mapSvg(side, example) + "</section>";
+    '<ol class="toc"><li>Situation: the operational environment and strategic context</li><li>Intelligence report</li><li>Your force laydown</li><li>Objectives and how the game is scored</li><li>Guide, one page per seat</li><li>Reference: doctrine excerpts</li><li>What the game simplifies</li></ol>' + mapSvg(side, example) + "</section>";
   h += '<section class="ppage"><h3>1. Situation</h3><h4>Strategic context</h4>' + context().map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") +
     "<h4>Operational environment</h4><p>The map is " + SC.w + " by " + SC.h + " hex tiles. " + coastLine() + " Each side starts with one Main Base, shown at its default spot; your staff picks where yours stands during planning, then builds Outposts during the match. Enemy bases stay hidden until you find them.</p>" + '<h4>How far the islands are</h4><table class="gtable"><thead><tr><th>Island</th><th>From your Main Base (default spot)</th></tr></thead><tbody>' + SC.islands.map(function (i) {
       var a = nearest(side, i.id);
@@ -336,7 +348,7 @@ function packetHtml(side, example) {
     "<h4>Before the match</h4><ol><li>Know your seat: read your page in section 5.</li><li>Watch the Intro Brief (Storm HQ, Storm Front).</li><li>Planning comes first, in seven steps, led by the A5/A9: Mission analysis, Modernization, the Perk (the JFACC picks it), Main Base, Build COAs, Enemy COAs, then the Decision, where the JFACC locks in one COA. Orders open on day 1.</li></ol>" +
     "<h4>Mission objective</h4><p>" + (root.SFPlan && root.SFPlan.missionHtml ? root.SFPlan.missionHtml(side) : "") + "</p><h4>The five COAs</h4><p>Your A5/A9 builds three of these in planning, each with its own target, and the JFACC locks in one. The enemy picks from the same five.</p><table class=\"gtable\"><tbody>" + Object.keys(E.COAS).map(function (k) { var c = E.COAS[k]; return "<tr><td><b>" + esc(c.name) + "</b></td><td>" + esc(c.text) + "<br><b>Risk Consideration:</b> " + esc(c.risk) + "</td></tr>"; }).join("") + "</tbody></table><h4>Perk</h4><p>Your JFACC picks one perk during planning and controls it. It lasts the whole match.</p><table class=\"gtable\"><tbody>" + E.perksFor(side).map(function (q) { return "<tr><td><b>" + esc(q.name) + "</b></td><td>" + esc(q.effect) + "</td></tr>"; }).join("") + "</tbody></table></section>";
   h += E.SEATS.map(function (s) { return '<section class="ppage">' + guideHtml(s.id, side) + "</section>"; }).join("");
-  h += '<section class="ppage"><h3>6. Reference: doctrine excerpts</h3>' + refHtml(Object.keys(REFS)) + "</section>";
+  h += '<section class="ppage"><h3>6. Reference: doctrine excerpts</h3>' + refHtml(Object.keys(REFS)) + '<div class="keep"><h3>7. What the game simplifies</h3>' + simpleHtml() + "</div></section>";
   return h;
 }
 
