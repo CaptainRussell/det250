@@ -1149,10 +1149,13 @@ function assessHtml(plan, o) {
     var pd = myIsl.reduce(function (a, i) { return a + E.islandVp(i, v); }, 0) - theirIsl.reduce(function (a, i) { return a + E.islandVp(i, v); }, 0);
     var endM = (v.vp ? v.vp[sd] - v.vp[them] : 0) + pd * Math.max(0, daysLeft) + E.SCORE.end * (myIsl.length - theirIsl.length);
     chk.push({ok: endM > 0, h: "Islands", t: "We have " + myIsl.length + ", the enemy " + theirIsl.length + ". If nothing changes the final margin is about " + sgn(endM) + " VP."});
-    chk.push({ok: enemies.length > 0, h: "Eyes on the enemy", t: enemies.length ? enemies.length + " enemy units in sight now." : "Nothing in sight. Ask the A2 for a drone or a satellite photo."});
+    /* the same count as the tile above it: as the last day ended (full game review, 2 Jan 2027; the Intel tab has the count right now) */
+    var sn0 = awVal(last, "seen");
+    chk.push({ok: sn0 > 0, h: "Eyes on the enemy", t: sn0 ? sn0 + " enemy unit" + (sn0 === 1 ? "" : "s") + " in sight as day " + last.d + " ended." : "Nothing in sight as day " + last.d + " ended. Ask the A2 for a drone or a satellite photo."});
     var have = {}; (v.buildings || []).forEach(function (b) { if (b.side === sd) have[b.kind] = (have[b.kind] || 0) + 1; });
-    var miss = Object.keys(BLD).filter(function (k) { return BLD[k].prod && !have[k] && !(BLD[k].side && BLD[k].side !== sd); });
-    chk.push({ok: !miss.length, h: "Production", t: miss.length ? "Not built yet: " + miss.map(function (k) { return BLD[k].name; }).join(", ") + "." : "Every production building stands."});
+    /* only the buildings that make units: an Outpost is a base, and a radar site or a fuel farm is a choice */
+    var miss = Object.keys(BLD).filter(function (k) { return E.makes(sd, k).length && !have[k]; });
+    chk.push({ok: !miss.length, h: "Production", t: miss.length ? "Not built yet: " + miss.map(function (k) { return BLD[k].name; }).join(", ") + "." : "Every building that makes units stands."});
     var bad = (v.bases || []).filter(function (b) { return b.side === sd && b.runway && b.runway !== "open"; });
     chk.push({ok: !bad.length, h: "Runways", t: bad.length ? bad.map(function (b) { return b.name + " " + b.runway; }).join(", ") + "." : "Every runway is open."});
     var since = awSince(last, prev, sd);

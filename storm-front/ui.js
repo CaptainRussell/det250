@@ -1336,7 +1336,7 @@ function make(cfg) {
     if (meEl) { var meH = mfo && !st().over ? '<button type="button" class="mebadge' + (mlk ? "" : " pend") + (ui.meTop ? " on" : "") + '">' + img(focusArt(mfo, cfg.side()), "", "") + "<span><small>Main effort</small><b>" + esc(mfo.name) + "</b></span></button>" : ""; if (meEl.innerHTML !== meH) meEl.innerHTML = meH;
       /* a click on it explains the main effort in the selection box at the left (Captain Russell, 20 Dec 2026) */
       if (!meEl._wired) { meEl._wired = true; meEl.addEventListener("click", function () { var f = O() && O().mainEffort; if (!f) return; var was = ui.meTop && ui.fview === f; only(was ? "" : "focus"); if (!was) { ui.fview = f; ui.meTop = true; if (els.sel) ui.mePick = true; } redraw(); }); } }
-    var wfl = !sd ? '<div class="wflags" aria-hidden="true">' + E.SIDES.map(function (q) { var p = flagClear(q, Object.keys(g.bases || {}).map(function (id) { return g.bases[id]; }).filter(function (b) { return b.side === q; }).concat(E.allBuildings(g, q)).map(function (b) { return [b.x, b.y]; }));
+    var wfl = !sd ? '<div class="wflags" aria-hidden="true">' + E.SIDES.map(function (q) { var p = flagClear(q, Object.keys(g.bases || {}).map(function (id) { return g.bases[id]; }).filter(function (b) { return b.side === q; }).concat(E.allBuildings(g, q)).map(function (b) { return [b.x, b.y, b.kind === "main"]; }));
       return '<span class="wflag ' + q + '" style="--ix:' + p[0].toFixed(3) + ";--iy:" + p[1].toFixed(3) + '">' + img(flagArt(q), "", "") + "<b>" + esc(NAME[q]) + "</b></span>"; }).join("") + "</div>" : "";
     els.map.innerHTML = terrainSvg() + html + coordFrame() + wfl + '<div class="cls" aria-hidden="true">' + tops + '</div><div class="inames" aria-hidden="true">' + seaLabel() + inames + fxLabs + "</div>" + (cfg.overlayExtra ? cfg.overlayExtra(CELL) : "") + overlay() + plans();
     coordShow();
@@ -3911,16 +3911,18 @@ function flagSpot(side) {
   var ix = 1.05, iy = .95, t = Math.min(dx ? (W / 2 - ix) / Math.abs(dx) : 1e9, dy ? (H / 2 - iy) / Math.abs(dy) : 1e9);
   return (FLAG_AT[k] = [mx + dx * t, my + dy * t, dx, dy]);
 }
-/* the same spot slid along the map edge away from the side's own bases, so the flag never covers a base or a building */
+/* the spot on a side's home land that is clear of its bases and buildings, as near the map's edge as it can be. It keeps
+   farther from the Main Base, where the engineers will build (full game review, 2 Jan 2027) */
 function flagClear(side, bases) {
-  var f = flagSpot(side), E = SFEngine, W = E.mapW(), H = E.mapH(), L = Math.sqrt(f[2] * f[2] + f[3] * f[3]) || 1, px = -f[3] / L, py = f[2] / L;
-  var pts = (bases || []).map(function (b) { return E.hexMid(b[0], b[1]); }), best = f, bs = -1;
-  for (var k = 0; k <= 16; k++) [1, -1].forEach(function (sg) {
-    var q = [f[0] + px * sg * k * .5, f[1] + py * sg * k * .5];
-    if (q[0] < 1 || q[0] > W - 1 || q[1] < .9 || q[1] > H - .9) return;
-    var d = pts.length ? Math.min.apply(null, pts.map(function (p) { return Math.max(Math.abs(p[0] - q[0]) / 1.4, Math.abs(p[1] - q[1]) / 1.2); })) : 9;
-    var sc = Math.min(d, 1.6) * 10 - k * .1; if (sc > bs) { bs = sc; best = q; }
-  });
+  var f = flagSpot(side), E = SFEngine, SC = E.SCENARIO, W = E.mapW(), H = E.mapH(), best = f, bs = -1e9;
+  var pts = (bases || []).map(function (b) { return E.hexMid(b[0], b[1]).concat(b[2] ? 3.1 : 1.6); });
+  var tryAt = function (q) {
+    q = [Math.max(1, Math.min(W - 1, q[0])), Math.max(.9, Math.min(H - 1.05, q[1]))];
+    var d = pts.length ? Math.min.apply(null, pts.map(function (p) { return Math.max(Math.abs(p[0] - q[0]) / 1.4, Math.abs(p[1] - q[1]) / 1.2) / p[2]; })) : 9;
+    var sc = Math.min(d, 1) * 16 - Math.sqrt(Math.pow(q[0] - f[0], 2) + Math.pow(q[1] - f[1], 2)) * .3; if (sc > bs + 1e-6) { bs = sc; best = q; }
+  };
+  tryAt(f);
+  for (var y = 0; y < SC.h; y++) for (var x = 0; x < SC.w; x++) if (E.homeCell(side, x, y)) tryAt(E.hexMid(x, y));
   return best;
 }
 function flagArt(side) { return "flag-" + side + ".webp"; }

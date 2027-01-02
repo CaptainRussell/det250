@@ -413,6 +413,8 @@ function startTurn() {
     if (isTP(s + ":JFACC")) { k = k || SFBot.pickCoa(sty); pk = pk || SFBot.pickPerk(s); }
     planInto(H.game, s, P, k, pk);
   });
+  /* a staff that never placed its Main Base plays from the default spot, so the White Cell's map shows it from day 1 on */
+  if (H.game.turn === 1) H.game.basesSet = {usa: true, china: true};
   /* the after action review starts from where the staffs put their Main Bases */
   if (H.game.turn === 1) H.snaps = [SFPlan.snap(H.game)];
   H.loaded = false; H.wait = false; nextAt = 0; H.phase = "orders"; H.left = null; H.deadline = now() + daySecs() * 1000;
