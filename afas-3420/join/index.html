@@ -60,10 +60,7 @@ input.code { text-align: center; font: 800 38px ui-monospace, Menlo, monospace; 
 .xp .card { background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; } .xp h2 { font: 700 23px/1.2 var(--head); margin: 0 0 6px; } .xp h3 { font-size: 15px; margin: 14px 0 4px; color: var(--gold); }
 .xp .row { margin-bottom: 12px; } .xp .row label { display: flex; justify-content: space-between; gap: 12px; font-weight: 750; font-size: 16px; } .xp .row label b { color: var(--amber); white-space: nowrap; font-variant-numeric: tabular-nums; } .xp .row input { height: 38px; }
 .xp .big { display: flex; align-items: baseline; justify-content: center; gap: 14px; font: 850 46px var(--font); color: var(--amber); font-variant-numeric: tabular-nums; } .xp .big small { font: 700 16px var(--font); color: var(--soft); }
-.msgin ~ .gsay, .info ~ .gsay { height: auto; margin-bottom: 16px; }
-.msgin { font-size: 20px; font-weight: 700; line-height: 1.45; user-select: none; -webkit-user-select: none; }
-.mf { width: 58px; height: 58px; color: var(--gold); } .moodme { display: grid; place-items: center; margin: 6px 0 14px; } .moodme .mf { width: 150px; height: 150px; }
-.moods { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .moods button { display: grid; justify-items: center; gap: 6px; border: 2px solid var(--line); background: var(--panel); border-radius: 14px; padding: 14px; font-weight: 800; } .moods button.on { border-color: var(--gold); background: #2a2310; } .moods button.ok { border-color: var(--green); } .moods button.no { border-color: var(--red); }
+.info ~ .gsay { height: auto; margin-bottom: 16px; }
 .meet { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; } .meet span { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; } .meet img { width: 58px; height: 58px; border-radius: 14px; }
 .eml { margin-bottom: 14px; padding: 14px 16px; border-radius: 14px; background: #f4f6fb; color: #17233d; } .eml header { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 2px solid #cdd5e4; } .eml header img { width: 48px; height: 48px; border-radius: 11px; background: #23406f; } .eml header b { display: block; line-height: 1.2; } .eml header span { color: #52607c; font-size: 14px; } .eml p { margin: 0 0 10px; color: #17233d; line-height: 1.45; } .eml p:last-child { margin: 0; } .small2 { margin: -4px 0 10px; font-size: 15px; } .spinit { padding: 34px; font-size: 26px; }
 .card3 { display: flex; gap: 14px; align-items: center; background: var(--panel); border: 2px solid var(--gold); border-radius: 14px; padding: 12px; margin-bottom: 10px; } .card3 img { width: 84px; height: 84px; border-radius: 12px; } .card3 small, .info small { display: block; color: var(--gold); font-weight: 800; font-size: 14px; } .card3 b { font-size: 21px; line-height: 1.3; }
@@ -71,7 +68,7 @@ input.code { text-align: center; font: 800 38px ui-monospace, Menlo, monospace; 
 .meet em { font-style: normal; } .meet small { display: block; font-size: 14px; color: var(--gold); }
 /* team jobs (lesson 3) */
 .bdr { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; padding: 10px; border-radius: 14px; background: var(--panel); border: 2px solid var(--line); } .bdr img { flex: none; width: 62px; height: 62px; border-radius: 12px; } .bdr > div { flex: 1; min-width: 0; } .bdr b { display: block; margin-bottom: 6px; } .bdr p { margin: 0 0 8px; color: var(--ink); font-weight: 700; line-height: 1.3; } .bdr select { width: 100%; min-height: 46px; padding: 8px 10px; border: 2px solid var(--line); border-radius: 10px; background: var(--panel2); color: var(--soft); font: 700 16px var(--font); } .bdr select.on { border-color: var(--gold); color: var(--ink); }
-.wl { margin: 0 0 8px; padding: 10px 14px; border-radius: 16px 16px 4px 16px; background: #1b4a8f; color: var(--ink); font-weight: 650; overflow-wrap: anywhere; } .wl small { display: block; color: var(--soft); font-size: 14px; } .wl.me2 { outline: 2px solid var(--gold); }
+.bdr.own { flex-wrap: wrap; } .bdr.own > div:first-of-type p { margin: 0; } .bdr .bdo { flex: 1 0 100%; display: grid; gap: 8px; } .bdo button { min-height: 50px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 12px; background: var(--panel2); color: var(--ink); font: 700 16px/1.3 var(--font); text-align: left; } .bdo button.on { border-color: var(--gold); background: #2a2310; }
 .only { border-width: 3px; } .only b { font-size: 18px; } .only img { flex: none; } .ld { display: flex; gap: 12px; align-items: center; margin: 12px 0; line-height: 1.35; color: var(--soft); } .ld img { flex: none; width: 52px; height: 52px; border-radius: 12px; } .ld b { color: var(--ink); } .opts button[data-d] { padding: 10px 14px; } .opts button[data-d]:disabled { text-decoration: none; opacity: 1; } .opts.look button { border-style: dashed; } .opts button[data-d]:disabled:not(.on) { color: var(--soft); } .opts [data-d] img { flex: none; border-radius: 12px; }
 </style>
 </head>
@@ -86,6 +83,6 @@ input.code { text-align: center; font: 800 38px ui-monospace, Menlo, monospace; 
 <script src="../../shared/arcade.js"></script>
 <script src="../engine/chars.js?v=1"></script>
 <script src="../../shared/live-join.js"></script>
-<script src="phone.js?v=26"></script>
+<script src="phone.js?v=27"></script>
 </body>
 </html>
