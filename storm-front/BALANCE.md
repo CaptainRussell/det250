@@ -64,7 +64,7 @@ Strike their base does destroy a Main Base now and then: 37 of the USA's 648 mat
 | Days 4 to 6 | 2.8 | 3.9 | 1.1 | 3.2 | 6.3 | 1.6 |
 | Days 7 to 12 | 4.1 | 5.2 | 3.6 | 5.6 | 6.7 | 1.6 |
 
-**The A2 is the one seat that can run out of things to do.** Until an ISR Ops Center stands it has one scout drone. Once that's shot down, usually on day 4 or 5, the A2 goes two days in a row with no decision in 10% of matches for the USA and 7% for China. No other seat ever does. Two fixes were tried and neither is in the game:
+**The A2 is the one seat that can run out of things to do.** Until an ISR Ops Center stands it has one scout drone. By day 6 that drone is shot down in 45% of matches for the USA and 24% for China, most often on day 4 or 5. The A2 goes two days in a row with no decision in 10% of matches for the USA and 7% for China. No other seat ever does. Two fixes were tried and neither is in the game:
 
 - A second scout drone for each side at the start barely helps (10% and 6%), because both get shot down. Classic 51/47, random maps 51/47.
 - Letting the A2 order a drone at the Main Base, with no ISR Ops Center needed, ends it: no A2 had an idle day in 648 matches. With the computers replacing every lost drone that way, the sides come out even (Classic 50/49, random maps 49/49).
