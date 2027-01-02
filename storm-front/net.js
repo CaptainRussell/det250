@@ -6,7 +6,7 @@
  *
  * SFNet.host(code, {onMsg(cid, msg), onOpen(), onStatus(s)})  -> {send(cid, msg), all(msg), status}
  * SFNet.join(code, cid, {onMsg(msg), onOpen(), onStatus(s)})   -> {send(msg)}
- * status: 'connecting', 'live', 'error', 'reconnecting'
+ * status: 'connecting', 'live', 'error', 'reconnecting', and on a host 'taken' (another laptop has this room open)
  */
 (function (root) {
   'use strict';
@@ -55,7 +55,7 @@
     /* The room server only introduces a seat to this laptop; after that they talk directly. So when the server drops out in the
        middle of a match (2 Jan 2027: every seat used to lose the game until it came back) the links stay up and only new people
        have to wait. The same peer goes back to the server, which keeps the room code; one that never got through starts over. */
-    let peer, timer = 0, opened = false, tries = 0;
+    let peer, timer = 0, opened = false, tries = 0, why = '';
     const linked = () => Object.keys(api.conns).some((k) => api.conns[k] && api.conns[k].open);
     const again = (s) => {
       st(s); clearTimeout(timer);
@@ -67,16 +67,17 @@
     const start = () => {
       st('connecting'); opened = false; tries = 0;
       const p = peer = new root.Peer(PREFIX + code.toLowerCase(), { debug: 0 });
-      p.on('open', () => { if (p !== peer) return; clearTimeout(timer); opened = true; tries = 0; st('live'); h.onOpen && h.onOpen(); });
+      p.on('open', () => { if (p !== peer) return; clearTimeout(timer); opened = true; tries = 0; why = ''; st('live'); h.onOpen && h.onOpen(); });
       p.on('connection', (conn) => {
         const whole = joiner();
         conn.on('data', (d) => { if (!d || !d.cid) return; api.conns[d.cid] = conn; const m = whole(d); if (m) h.onMsg(String(d.cid).slice(0, 40), m); });
         conn.on('close', () => { for (const k in api.conns) if (api.conns[k] === conn) delete api.conns[k]; });
       });
-      p.on('disconnected', () => { if (p === peer) again('reconnecting'); });
+      p.on('disconnected', () => { if (p === peer) again(why || 'reconnecting'); });
       p.on('error', (e) => {
         if (p !== peer) return;
-        if (e.type === 'unavailable-id') again('reconnecting');
+        why = e.type === 'unavailable-id' ? 'taken' : '';
+        if (why) again(why);
         else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) again('error');
       });
     };

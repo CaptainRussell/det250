@@ -99,13 +99,58 @@ function whiteState(cid) {
     game: lightGame(H.game), drafts: H.drafts, events: H.events, plans: H.plans, seats: H.seats, people: people, mapPick: H.mapPick || null,
     devs: Object.keys(H.clients).filter(function (k) { return k !== TP && !H.clients[k].white; }).length,
     vpHist: H.snaps.map(function (q) { return [q.t, q.vp]; }),
+    keep: {tpLevel: H.tpLevel, tpStyle: H.tpStyle, hold: H.hold, wait: H.wait, auto: H.auto, quick: H.quick},
     snaps: over ? H.snaps : null, turns: over ? H.turns.map(function (t) { return {turn: t.turn, events: t.events}; }) : null};
 }
 var wT = {};
 function pushWhite(cid) {
   if (wT[cid]) { wT[cid].dirty = true; return; }
-  net.send(cid, whiteState(cid)); wT[cid] = {dirty: false};
+  net.send(cid, whiteState(cid)); keepUp(cid); wT[cid] = {dirty: false};
   setTimeout(function () { var w = wT[cid]; delete wT[cid]; if (w && w.dirty) pushWhite(cid); }, 600);
+}
+/* A White Cell screen also keeps the whole match, so its laptop can carry on if this one dies (2 Jan 2027). The state above
+   leaves out the finished days; each goes on its own, once, and again only if it changed (a released inject). */
+var sentDays = {};
+function keepUp(cid) {
+  var c = H.clients[cid]; if (!c || !c.ok) return;
+  var g = H.game, hist = g.history || [], n = [H.snaps.length, H.turns.length, hist.length], was = sentDays[cid] || (sentDays[cid] = {mark: "", sig: []}),
+    mark = [n, H.events.length, H.phase, g.seed, g.turn].join();
+  if (was.mark === mark) return;
+  was.mark = mark;
+  for (var i = 0; i < Math.max.apply(null, n); i++) {
+    var d = {snap: H.snaps[i], turn: H.turns[i], hist: hist[i]}, sig = JSON.stringify(d);
+    if (was.sig[i] !== sig) { was.sig[i] = sig; net.send(cid, {t: "wday", i: i, n: n, d: d}); }
+  }
+}
+/* the copy a watching screen keeps, whole once every day is in: the same shape as H, or null */
+var KEEP = {d: [], n: null, set: {}, left: null};
+function kept() {
+  var n = KEEP.n, top = n ? Math.max.apply(null, n) : 0, people = {};
+  if (!WATCHING || !top) return null;
+  for (var i = 0; i < top; i++) if (!KEEP.d[i]) return null;
+  var days = function (f, k) { return KEEP.d.slice(0, n[k]).map(function (q) { return q[f]; }); };
+  Object.keys(H.clients).forEach(function (k) { var c = H.clients[k]; people[k] = {name: c.name, key: c.key || "", seen: now()}; if (c.bot) people[k].bot = true; });
+  return Object.assign({v: 2, requests: {usa: [], china: []}, deadline: null, view: "white", showMoves: false}, KEEP.set, {code: H.code, game: Object.assign({}, H.game, {history: days("hist", 2)}), phase: H.phase, secs: H.secs, planSecs: H.planSecs, mapPick: H.mapPick,
+    clients: people, seats: H.seats, drafts: H.drafts, left: !netBad ? leftMs() : KEEP.left == null ? null : Math.max(60000, KEEP.left), events: H.events, turns: days("turn", 1), snaps: days("snap", 0), plans: H.plans});
+}
+/* The laptop that ran the match is gone and this one carries on. The room code stays, so every seat finds its way back by
+   itself. It goes in a place this browser isn't using (match 1 to 9, see MATCH), and the clock waits. */
+function runHere() {
+  var m = kept(); if (!m) return;
+  m.loaded = true;
+  var base = "d250-storm-front-host-v1", go = function (held) {
+    var best = 0, rank = 0;
+    for (var n = 1; n <= 9; n++) {
+      var x = null, sl = n > 1 ? "-m" + n : ""; try { x = JSON.parse(localStorage.getItem(base + sl)); } catch (e) {}
+      var r = held.indexOf("storm-front-host" + sl) >= 0 ? 0 : x && x.code === m.code ? 4 : !x ? 3 : x.phase === "over" ? 2 : x.phase === "lobby" ? 1 : 0;
+      if (r > rank) { rank = r; best = n; }
+    }
+    try { if (!best) throw 0; localStorage.setItem(base + (best > 1 ? "-m" + best : ""), JSON.stringify(m)); }
+    catch (e) { loadMsg = "This browser has no room left for the match. Press Save game, then load that file on another laptop."; return render(); }
+    location.replace("./" + (best > 1 || LOCAL ? "?" + [best > 1 ? "m=" + best : "", LOCAL ? "local=1" : ""].filter(Boolean).join("&") : ""));
+  };
+  if (navigator.locks && navigator.locks.query) navigator.locks.query().then(function (q) { go((q.held || []).map(function (l) { return l.name; })); }, function () { go([]); });
+  else go([]);
 }
 /* ---------- save and load a game (Captain Russell, 28 Dec 2026: stop a match and go on another day) ----------
    Save game writes the whole match to one file, which any White Cell laptop can load. The clock comes back paused.
@@ -113,9 +158,10 @@ function pushWhite(cid) {
    and that person gets it back on joining. Computer seats stay computers. */
 var loadMsg = "", loadArmed = 0;
 function saveGame() {
-  var m = JSON.parse(JSON.stringify(H)), hold = Object.assign({}, H.hold), d = new Date(), day = H.phase === "lobby" ? "lobby" : H.phase === "plan" ? "planning" : "day" + H.game.turn;
+  var src = WATCHING ? kept() : H; if (!src) return;
+  var m = JSON.parse(JSON.stringify(src)), hold = Object.assign({}, src.hold), d = new Date(), day = H.phase === "lobby" ? "lobby" : H.phase === "plan" ? "planning" : "day" + H.game.turn;
   Object.keys(H.seats).forEach(function (k) { var c = H.clients[H.seats[k]]; if (c && !isTP(k)) { hold[k] = {name: c.name, key: c.key || ""}; delete m.seats[k]; } else if (!c) delete m.seats[k]; });
-  m.hold = hold; m.left = leftMs(); m.deadline = null; m.clients = {}; delete m.loaded;
+  m.hold = hold; m.left = WATCHING ? src.left : leftMs(); m.deadline = null; m.clients = {}; delete m.loaded;
   var blob = new Blob([JSON.stringify({app: "storm-front", kind: "saved-game", saved: d.toISOString(), match: m})], {type: "application/json"}), a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "storm-front-" + H.code + "-" + day + "-" + d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + ".json";
@@ -191,7 +237,7 @@ function onMsg(cid, m) {
     var white = m.role === "white", wasOk = !!(c && c.white && c.ok);
     if (white) Object.keys(H.seats).forEach(function (k) { if (H.seats[k] === cid) delete H.seats[k]; });
     H.clients[cid] = {name: String(m.name || (white ? "White Cell screen" : "Cadet")).slice(0, 40), key: String(m.key || "").slice(0, 40), seen: now()};
-    if (white) { H.clients[cid].white = true; H.clients[cid].ok = wasOk; }
+    if (white) { H.clients[cid].white = true; H.clients[cid].ok = wasOk; delete sentDays[cid]; }
     giveBack(cid); takeBack(cid);
     return pushAll();
   }
@@ -603,11 +649,13 @@ function secsSel() { return wPick("Minutes for orders each day", "secs", [[120, 
 function autoBox() { return '<label class="chk"><input type="checkbox" data-act="auto"' + (H.auto !== false ? " checked" : "") + "> Start each day automatically</label>"; }
 function saveBtn() { return wBtn("savegame", "save", "Save game"); }
 function pauseBtn() { return H.left != null ? wBtn("pause", "play", "Resume clock", "wbig") : wBtn("pause", "pause", "Pause clock"); }
-var netBad = 0, netT = 0;   /* since when the room server has been out of reach */
-function netOut() { return !!netBad && Date.now() - netBad > 20000; }
+var netBad = 0, netT = 0, netWhy = "";   /* since when the room server (on a watching screen, the laptop it watches) has been out of reach */
+var NET_WAIT = WATCHING ? 8000 : 20000;
+function netOut() { return !!netBad && Date.now() - netBad > NET_WAIT; }
 function linked() { return !!(net && net.conns && Object.keys(net.conns).some(function (k) { return net.conns[k] && net.conns[k].open; })); }
 function banners() {
-  return (netOut() && !WATCHING ? '<p class="banner">' + (linked() ? "The room server dropped out, so nobody new can join right now. Everyone who's already in can keep playing." :
+  return (netOut() && WATCHING ? '<p class="banner">Lost the laptop that runs this match.' + (kept() && H.phase !== "over" ? " If it isn't coming back, carry on from here. Everyone stays in room <b>" + esc(H.code) + "</b> and comes back by themselves in a minute or two.</p>" + '<div class="row">' + wBtn("runhere", "play", "Run the match here", "go") + "</div>" : " This screen comes back by itself once that laptop does.</p>") : "") +
+    (netOut() && !WATCHING ? '<p class="banner">' + (linked() ? "The room server dropped out, so nobody new can join right now. Everyone who's already in can keep playing." : netWhy === "taken" ? "Another laptop still has room <b>" + esc(H.code) + "</b> open. This one takes over by itself as soon as that one lets go, up to two minutes after it dies." :
       "This laptop can't reach the room server, so nobody can join. Try another network, like a phone hotspot. If that doesn't work, press Save game, open Test Game and load that file there to play on one screen.") + "</p>" : "") +
     (loadMsg ? '<p class="banner">' + esc(loadMsg) + "</p>" : "") +
     (saveFail ? '<p class="banner">This browser is out of storage, so a refresh would lose the match. Press Save game to keep it.</p>' : "") +
@@ -723,7 +771,7 @@ function watchUrl() { var u = new URL("./", location.href); u.search = "?watch="
 /* The host's White Cell screens card: who is waiting to watch, who is watching, and the link to open another screen. */
 function whiteCard(bare) {
   var ws = Object.keys(H.clients).filter(function (k) { return H.clients[k].white; });
-  var h = wHead("screen", "More White Cell screens") + '<p class="note">Another laptop can watch: open the link there, then let it in here.</p>' +
+  var h = wHead("screen", "More White Cell screens") + '<p class="note">Open the link on a second laptop, then let it in here. It watches the match, and it can take over if this laptop dies.</p>' +
     (ws.length ? '<div class="wclist">' + ws.map(function (k) { var c = H.clients[k];
       return '<div class="sbrow">' + (c.key && window.D250Profile ? D250Profile.face(c.key, 26) : "") + "<b>" + esc(c.name) + "</b>" +
         (c.ok ? '<small class="wcok">Watching</small><button type="button" class="lnk" data-act="wc-drop" data-cid="' + esc(k) + '">Remove</button>'
@@ -758,7 +806,7 @@ function balanceCard() {
   return (balWas = h + "</section>");
 }
 function watchPanel() {
-  var ph = H.phase, h = balanceCard() + '<section class="card">' + wHead("clock", phaseTitle()) + '<p class="note">A White Cell screen: it watches both staffs. The host laptop runs the clock and the match.</p>' + (ph !== "lobby" ? planProg() : "") + "</section>";
+  var ph = H.phase, h = balanceCard() + '<section class="card">' + wHead("clock", phaseTitle()) + banners() + '<p class="note">This screen watches both staffs and keeps a copy of the match, so it can take over if the laptop that runs it dies.</p>' + (ph !== "lobby" ? planProg() : "") + (kept() ? '<div class="row">' + saveBtn() + "</div>" : "") + "</section>";
   if (!SFFX.ended(!!H.game.over) && ph !== "lobby" && ph !== "plan") h += '<section class="card">' + wHead("bolt", "Injects", (H.game.deck || []).length + " cards left") + "</section>";
   if (ph !== "lobby" && ph !== "plan") h += '<section class="card wroom">' + wHead("people", "Seats") + seatBoard(true) + "</section>";
   return h;
@@ -804,10 +852,10 @@ function lobbyHtml() {
     '<section class="card">' + wHead("people", "Fill the seats", seatNote(), 2) + seatBoard() + botBox() + "</section>" + mapCard() +
     '<section class="card wgo">' + wHead("play", "Start", "", 4) + wPick("Minutes to plan", "plansecs", [[600, "10"], [900, "15"], [1200, "20"], [1500, "25"], [1800, "30"]], H.planSecs) +
       '<button type="button" class="btn go wstart" data-act="plan">' + wi("play") + "<span>Start planning</span></button>" +
-      '<div class="wtools">' + wLink("../brief/", "slides", "Intro brief", 1) + (DESK ? "" : wLink("../desk/" + (LOCAL ? "?local=1" : ""), "grid", "Run several matches")) + saveBtn() + wBtn("loadgame", "load", "Load a saved game") + "</div></section></div>";
+      '<div class="wtools">' + wLink("../brief/", "slides", "Intro brief", 1) + wLink("../run-sheet/", "doc", "Run sheet", 1) + (DESK ? "" : wLink("../desk/" + (LOCAL ? "?local=1" : ""), "grid", "Run several matches")) + saveBtn() + wBtn("loadgame", "load", "Load a saved game") + "</div></section></div>";
 }
 function watchLobby() {
-  return '<div class="wlob two"><section class="card">' + wHead("phone", "Join the room") + codeBox() + '<p class="lbph">Waiting for the White Cell to start planning</p></section><section class="card">' + wHead("people", "Seats", seatNote()) + seatBoard(true) + "</section></div>";
+  return banners() + '<div class="wlob two"><section class="card">' + wHead("phone", "Join the room") + codeBox() + '<p class="lbph">Waiting for the White Cell to start planning</p></section><section class="card">' + wHead("people", "Seats", seatNote()) + seatBoard(true) + "</section></div>";
 }
 function planBoard() {
   var bar = WATCHING ? "" : '<div class="row">' + pauseBtn() + wBtn("more5", "plus", "5 minutes") + saveBtn() + '</div><div class="wset">' + secsSel() + autoBox() + '</div><button type="button" class="btn go wstart" data-act="start">' + wi("play") + "<span>Start day 1</span></button>";
@@ -841,7 +889,8 @@ function copyLink(t, url) {
 }
 function onPanel(act, t) {
   /* a White Cell screen may open the plans and the room code, nothing that changes the match */
-  if (WATCHING && !(act === "opord" || act === "bigcode" || (act && act.indexOf("p-") === 0))) return;
+  if (act === "runhere") return WATCHING ? runHere() : undefined;
+  if (WATCHING && !(act === "opord" || act === "bigcode" || act === "savegame" || (act && act.indexOf("p-") === 0))) return;
   if (act === "wc-ok" || act === "wc-drop") { var wc = H.clients[t.dataset.cid]; if (!wc || !wc.white) return;
     if (act === "wc-ok") wc.ok = true; else { delete H.clients[t.dataset.cid]; if (net) net.send(t.dataset.cid, {t: "wstate", ok: false, code: H.code, gone: true}); }
     return pushAll(); }
@@ -897,7 +946,7 @@ function onPanel(act, t) {
 function drawTop() {
   var g = H.game;
   $("turnTxt").textContent = g.over && !SFFX.ended(true) ? "Day " + g.turn + " results" : g.over ? "Game over: " + (g.winner === "draw" ? "a draw" : NAME[g.winner] + " wins") : "Day " + g.turn + " of " + g.turns;
-  $("roomTxt").textContent = "Room " + H.code + (WATCHING ? " · White Cell screen" : "");
+  $("roomTxt").textContent = "Room " + H.code + (WATCHING ? " · Watching" : "");
   [].forEach.call(document.querySelectorAll("#viewSeg button"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === H.view)); });
   /* one row per side: Victory Points, supply and research points (Captain Russell, 23 Dec 2026) */
   var pend = {}, rp = {}, inc = {};
@@ -1023,18 +1072,20 @@ function wCodeForm(msg) {
 }
 function wMsg(m) {
   if (m && m.t === "moved") return movedTo(m.code);
+  if (m && m.t === "wday") { KEEP.d[m.i] = m.d; KEEP.n = m.n; return; }
   if (!m || m.t !== "wstate") return;
   if (!m.ok) { wLast = ""; return wGate(m.gone ? '<h2>This screen was removed</h2><p class="note">The host laptop took this White Cell screen out of room ' + esc(H.code) + '.</p><div class="row"><button type="button" class="btn go" id="wAgain">Ask again</button></div>'
       : '<h2>Waiting to be let in</h2><p class="note">Room ' + esc(H.code) + ': the host laptop shows this screen under <b>More White Cell screens</b>. Once it presses Let in, the match shows here.</p>'),
     $("wAgain") && ($("wAgain").onclick = wHello); }
   var sig = JSON.stringify(Object.assign({}, m, {left: null}));
-  var first = !wLast, same = sig === wLast; wLast = sig;
+  var first = !wLast, same = sig === wLast; wLast = sig; KEEP.left = m.left;
   if (m.paused) { H.left = m.left; H.deadline = null; } else { H.left = null; H.deadline = m.left != null ? now() + m.left : null; }
   if (same) return drawClock();
   wGate(null);
   var prevPhase = H.phase, prevTurn = H.game.turn, prevN = H.events.length;
   H.code = m.code; H.phase = m.phase; H.secs = m.secs; H.planSecs = m.planSecs; H.game = m.game; H.drafts = m.drafts; H.events = m.events || [];
   H.plans = m.plans; H.seats = m.seats || {}; H.clients = m.people || {}; if (m.mapPick) H.mapPick = m.mapPick;
+  KEEP.set = m.keep || {};
   if (m.snaps) H.snaps = m.snaps; if (m.turns) H.turns = m.turns; H.vpHist = m.vpHist || null;
   /* the same effects the host laptop plays: the day's playback once it resolves, the day banner, the end */
   var resolved = !first && prevPhase === "orders" && (H.phase === "replay" || H.phase === "over");
@@ -1061,13 +1112,14 @@ function wHello() {
 }
 var wcid = sessionStorage.getItem(WCID);
 if (WATCHING && !wcid) { wcid = "w" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); sessionStorage.setItem(WCID, wcid); }
-function status(s) { var el = $("netTxt"); el.textContent = {connecting: WATCHING ? "Connecting" : "Opening the room", live: "Room open", watch: "Connected", error: "Connection trouble, retrying", reconnecting: "Reconnecting"}[s] || s; el.className = "net " + (s === "watch" ? "live" : s);
-  if (WATCHING) return;
-  /* the room server can't be reached (2 Jan 2027): after 20 seconds the console says what still works and what to do about it */
-  var was = netOut(); clearTimeout(netT);
-  netBad = s === "live" ? 0 : netBad || Date.now();
-  if (netBad && !netOut()) netT = setTimeout(function () { if (!frozen) render(); }, 20100 - (Date.now() - netBad));
-  if (was !== netOut()) render();
+function status(s) { var el = $("netTxt"); el.textContent = {connecting: WATCHING ? "Connecting" : "Opening the room", live: "Room open", watch: "Connected", error: "Connection trouble, retrying", reconnecting: "Reconnecting", taken: "Reconnecting"}[s] || s; el.className = "net " + (s === "watch" ? "live" : s);
+  /* the room server can't be reached (2 Jan 2027): after 20 seconds the console says what still works and what to do about it.
+     A watching screen does the same 8 seconds after it has lost the laptop it watches (that takes it up to 35 to notice). */
+  if (WATCHING && !KEEP.n) return;
+  var was = netOut(), why = netWhy, ok = s === "live" || s === "watch"; clearTimeout(netT);
+  netBad = ok ? 0 : netBad || Date.now(); if (s !== "connecting") netWhy = ok ? "" : s;
+  if (netBad && !netOut()) netT = setTimeout(function () { if (!frozen) render(); }, NET_WAIT + 100 - (Date.now() - netBad));
+  if (was !== netOut() || netOut() && why !== netWhy) render();
 }
 if (WATCHING) {
   $("resetBtn").hidden = true;

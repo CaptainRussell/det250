@@ -64,7 +64,7 @@ const WAYS = [
   {tone:"#14b8a6", icon:"art/way-join.svg", who:"Player", name:"Join Game", blurb:"Take your seat on your side's staff with the room code from the White Cell.", href:"play/", go:"Join with a room code",
    subs:[["packet/?side=usa", "USA packet"], ["packet/?side=china", "China packet"]]},
   {tone:"#f1be48", icon:"art/way-host.svg", who:"White Cell", name:"Host Game", blurb:"Open a room, run planning and each day, and show the results.", href:"host/", go:"Open a room",
-   subs:[["desk/", "Several matches", "One laptop"], ["host/?watch", "White Cell screen", "Second laptop"]]},
+   subs:[["desk/", "Several matches", "One laptop"], ["host/?watch", "White Cell screen", "Second laptop"], ["run-sheet/", "Run sheet", "One page"]]},
   {tone:"#94a3b8", icon:"art/way-test.svg", who:"Admin", name:"Test Game", blurb:"Both sides on one screen, to try rules and check the balance.", href:"test/", go:"Open test mode", subs:[]}
 ];
 document.getElementById("cards").innerHTML = WAYS.map(w => `<section class="way" style="--tone:${w.tone}">
