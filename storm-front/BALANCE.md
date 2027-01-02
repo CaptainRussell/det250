@@ -4,7 +4,7 @@ Computer staffs play each other to the end, many times over. The newest review i
 
 ## Full game review (2 Jan 2027)
 
-About 73,500 matches, computer against computer. Unless a line says it tried something else, they use the rules as they stand. Every row is at least 324 matches (36 for each of nine pairings of playing styles), so a win rate can be off by about 5 points either way from luck alone, or 3 to 4 with 648 or more. No combat number, cost or rule changed.
+About 75,500 matches, computer against computer. Unless a line says it tried something else, they use the rules as they stand. Every row is at least 324 matches (36 for each of nine pairings of playing styles), so a win rate can be off by about 5 points either way from luck alone, or 3 to 4 with 648 or more. No combat number, cost or rule changed.
 
 **The sides are even, except in an 8 day match on the Classic map.** With everything left to the computers, USA wins / China wins (the rest are draws):
 
@@ -70,6 +70,15 @@ Strike their base does destroy a Main Base now and then: 37 of the USA's 648 mat
 - Letting the A2 order a drone at the Main Base, with no ISR Ops Center needed, ends it: no A2 had an idle day in 648 matches. With the computers replacing every lost drone that way, the sides come out even (Classic 50/49, random maps 49/49).
 
 **With four cadets, the pairing matters.** DIRMOBFOR and A4/A7 in one cadet's hands is 9 decisions a day at the start and 11 later, while the A2's cadet has 1, then 3. Pairing the A2 with the A3 in its place leaves nobody above 8 and nobody below 2.
+
+**Three suggested changes, played together** (a drone the A2 can order at the Main Base, one airlifter for each side at the start, and Logistics at 3 supply; tried, not adopted). USA wins / China wins:
+
+| Days | Classic | Random maps |
+|---|---|---|
+| 8 | 45% / 50% (648 matches; today 39% / 56%) | 51% / 45% (324) |
+| 12 | 51% / 48% (324) | 53% / 46% (648) |
+
+No A2 had an idle day in the 972 matches of 12 days, and most of China's early lead on Classic goes away.
 
 **Changed in the computers:** the Aggressive style now takes the airlifter talent first like the other two (`talentOrder` in `bot.js`). Before, it picked Air Dominance or Rocket Force first and lost 97% of its Classic matches against a Balanced computer. Win rates from before this can't be compared pairing by pairing, but the totals moved by less than 5 points. Where the points come from, the injects and the dice checks were measured before that change; everything else after it.
 
