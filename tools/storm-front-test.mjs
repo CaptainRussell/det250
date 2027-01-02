@@ -2025,23 +2025,30 @@ function SC_ISL() { return E.SCENARIO.islands[0].cells; }
   ok(String(lone(8, 8)) === "true,true" && String(lone(6, 10)) === "true,false" && String(lone(11, 4, true)) === "true,true", "an enemy out of fuel is seen going down only by a side that has it in sight or tracks it " + [lone(8, 8), lone(6, 10), lone(11, 4, true)].join(" ")); }
 
 // Messages between the White Cell laptop and the seats (Captain Russell, 24 Dec 2026): PeerJS refuses a JSON message of
-// 16,300 bytes or more, so net.js must split big ones, in both directions, and put them back together
-{ let refused = 0; const hosts = {};
+// 16,300 bytes or more, so net.js must split big ones, in both directions, and put them back together. The second time
+// round both ends can zip (2 Jan 2027): a big one goes to the seat zipped, and nothing may overtake it on the way
+{ const sent = [];
+for (const zip of [false, true]) { let refused = 0, bytes = 0; const hosts = {};
   const emitter = () => { const f = {}; return { on: (k, fn) => { (f[k] = f[k] || []).push(fn); }, emit: (k, v) => (f[k] || []).forEach(fn => fn(v)) }; };
   class Peer { constructor(id) { Object.assign(this, emitter()); this.open = true; if (typeof id === "string") hosts[id] = this; }
     connect(id) { const a = emitter(), b = emitter(); a.open = b.open = true; a.close = b.close = () => {};
-      const link = (to) => (m) => { const s = JSON.stringify(m); if (new TextEncoder().encode(s).length >= 16300) refused++; else to.emit("data", JSON.parse(s)); };
+      const link = (to) => (m) => { const s = JSON.stringify(m); const n = new TextEncoder().encode(s).length; if (to === a) bytes += n; if (n >= 16300) refused++; else to.emit("data", JSON.parse(s)); };
       a.send = link(b); b.send = link(a); hosts[id].emit("connection", b); this.conn = a; return a; } }
   let last; const box = { Peer: class extends Peer { constructor(...x) { super(...x); last = this; } }, location: { search: "" }, document: { addEventListener() {}, visibilityState: "visible" },
-    addEventListener() {}, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, TextEncoder, console };
+    addEventListener() {}, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, TextEncoder, console, ...(zip ? { CompressionStream, DecompressionStream, Response, btoa, atob } : {}) };
   box.window = box; vm.createContext(box); vm.runInContext(fs.readFileSync(new URL("../storm-front/net.js", import.meta.url), "utf8"), box);
-  const atHost = [], atSeat = [];
+  const atHost = [], atSeat = [], pause = (ms) => new Promise(r => setTimeout(r, ms)); await pause(zip ? 60 : 0);
   const H = box.SFNet.host("ABCD", { onMsg: (cid, m) => atHost.push(m) });
   const S = box.SFNet.join("ABCD", "c1", { onMsg: m => atSeat.push(m), onOpen() {}, onStatus() {} });
   last.emit("open"); last.conn.emit("open");
   const msgs = [{ t: "hi" }, { t: "state", s: "x".repeat(17000) }, { t: "state", s: '"\\'.repeat(30000) }, { t: "state", s: "\u4e2d".repeat(40000) }, { t: "state", s: "y".repeat(900000) }];
   msgs.forEach(m => S.send(m)); msgs.forEach(m => H.send("c1", m));
-  ok(refused === 0 && JSON.stringify(atHost) === JSON.stringify(msgs) && JSON.stringify(atSeat) === JSON.stringify(msgs), "big messages arrive whole both ways, under PeerJS's size limit"); }
+  const own = { t: "state", mine: ["usa:A3"] }, more = { view: "v".repeat(20000), draft: { n: 1 } }, want = msgs.concat([{ ...structuredClone(own), ...structuredClone(more) }, { t: "err", text: "after it" }]);
+  H.send("c1", own, more); more.draft.n = 2; H.send("c1", { t: "err", text: "after it" });
+  for (let i = 0; i < 200 && zip && atSeat.length < want.length; i++) await pause(10);
+  sent.push(bytes);
+  ok(refused === 0 && JSON.stringify(atHost) === JSON.stringify(msgs) && JSON.stringify(atSeat) === JSON.stringify(want), (zip ? "zipped, " : "") + "big messages arrive whole both ways, in order, under PeerJS's size limit"); }
+  ok(sent[1] < sent[0] / 10, "zipping really happened: " + sent.join(" bytes, then ")); }
 
 // Combat review (Captain Russell, 26 Dec 2026): Main Base 6, bombers move 4, and the talents and tankers that were weak
 {
