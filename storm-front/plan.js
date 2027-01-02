@@ -1377,13 +1377,13 @@ function a9Html(g, plan, s) {
   var c = pickedCoa(plan), pk = plan.pick, m = (g.moe && g.moe[s]) || [], last = m[m.length - 1] || {};
   var me = g.me && g.me[s] ? g.me[s] : (g.history || []).map(function (h) { return h.orders && h.orders[s] ? h.orders[s].mainEffort : null; });
   var won = g.winner === s ? "Won" : g.winner === "draw" ? "Draw" : "Lost", margin = g.vp[s] - g.vp[E.OTHER[s]];
-  var h = '<div class="a9side"><p class="ph">' + flagPic(s) + NAME[s] + ": " + (c ? esc(coaTitle(c, pk.coa)) + " <small>(" + esc(optText(s, basesOf(plan, s), c.sch, c.opt)) + (pk.perk ? "; perk: " + esc(E.perkInfo(pk.perk).name) : "") + ")</small>" : "no COA locked in") + "</p>";
+  var h = '<div class="a9side"><p class="ph">' + flagTag(s) + (c ? esc(coaTitle(c, pk.coa)) + " <small>(" + esc(optText(s, basesOf(plan, s), c.sch, c.opt)) + (pk.perk ? "; perk: " + esc(E.perkInfo(pk.perk).name) : "") + ")</small>" : "No COA locked in") + "</p>";
   var dash = function (v) { return v != null ? v : "–"; };
   h += '<div class="mxwrap"><table class="matrix a9t"><thead><tr><th>Result</th><th>' + vpi(s) + ' margin</th><th>Islands at the end</th><th>Own units lost</th><th>Enemy destroyed</th></tr></thead><tbody>' +
     "<tr><td><b>" + won + "</b></td><td>" + sgn(margin) + "</td><td>" + dash(last.isl) + "</td><td>" + dash(last.lost) + "</td><td>" + dash(last.kills) + "</td></tr></tbody></table></div>";
   if (m.length > 1) h += '<div class="moecs">' + moeChart(m, "isl", "Islands claimed") + moeChart(m, "air", "Aircraft left") + moeChart(m, "kills", "Enemy destroyed") + moeChart(m, "lost", "Own units lost") + "</div>";
-  if (m.length) h += '<div class="mxwrap"><table class="matrix a9t calls"><thead><tr><th>Day</th>' + m.map(function (q) { return "<th>" + q.d + "</th>"; }).join("") + "</tr></thead><tbody>" +
-    "<tr><th>Main effort</th>" + m.map(function (q, i) { return "<td>" + esc(focusName(me[i])) + "</td>"; }).join("") + "</tr></tbody></table></div>";
+  /* the same chips as the Analysis Window: they wrap, so a 15 day match fits a phone and the printed page */
+  if (m.length) h += '<p class="melab">Main effort by day</p><div class="awme">' + m.map(function (q, i) { return "<span" + (me[i] ? "" : ' class="none"') + "><small>D" + q.d + "</small>" + esc(me[i] ? focusName(me[i]) : "None") + "</span>"; }).join("") + "</div>";
   return h + "</div>";
 }
 /* d: {game (the final state), snaps, plans {usa, china}, side (null = White Cell), turn (replay turn index), edit (seats may type the team notes)} */
@@ -1402,13 +1402,13 @@ function aarHtml(d) {
     var last = snaps[snaps.length - 1];
     h += '<section class="card aartrk"><h3>The COA against what happened</h3><p class="note">Did the play follow the plan?</p>' + trackKey() + '<div class="aarmaps">' + sides.map(function (s) {
       var c = pickedCoa(d.plans[s]);
-      return '<figure><figcaption>' + flagPic(s) + NAME[s] + ": " + (c ? esc(coaTitle(c, d.plans[s].pick.coa)) : "no COA locked in") + "</figcaption>" +
+      return '<figure><figcaption>' + flagTag(s) + (c ? esc(coaTitle(c, d.plans[s].pick.coa)) : "No COA locked in") + "</figcaption>" +
         miniMap({u: [], see: last.see, gh: {}}, "truth", terrain, tracks(snaps, s, 10) + planDefs() + arrowSvg(c && expand(s, c, basesOf(d.plans[s], s)), s, "ghost")) + "</figure>";
     }).join("") + "</div></section>";
     var ti = Math.max(1, Math.min(snaps.length - 1, d.turn || snaps.length - 1)), sn = snaps[ti];
-    h += '<section class="card"><h3>Replay: what each side saw next to the truth</h3><div class="row"><label class="fld inline">After day <input type="range" min="1" max="' + (snaps.length - 1) + '" value="' + ti + '" data-act="p-turn" aria-label="Turn"></label><b class="tnum">' + ("Day " + ti) + "</b></div>" +
+    h += '<section class="card aarrep"><h3>Replay: what each side saw next to the truth</h3><div class="row"><label class="fld inline">After day <input type="range" min="1" max="' + (snaps.length - 1) + '" value="' + ti + '" data-act="p-turn" aria-label="Turn"></label><b class="tnum">' + ("Day " + ti) + "</b></div>" +
       '<div class="aarmaps three">' + (d.side ? [d.side, "truth"] : ["usa", "truth", "china"]).map(function (m) {
-        return "<figure><figcaption>" + (m === "truth" ? "The truth" : flagPic(m) + 'What ' + NAME[m] + " saw") + "</figcaption>" + miniMap(sn, m, terrain) + "</figure>";
+        return "<figure><figcaption>" + (m === "truth" ? "The truth" : flagPic(m) + "What " + (m === "usa" ? "the USA" : NAME[m]) + " saw") + "</figcaption>" + miniMap(sn, m, terrain) + "</figure>";
       }).join("") + "</div>" + (d.events && d.events[ti] && root.SFUI ? '<ol class="log aarlog">' + root.SFUI.logHtml(d.events[ti], false, "Nothing seen today.") + "</ol>" : "") + "</section>";
   }
   var inj = g.injects || [];
@@ -1417,7 +1417,7 @@ function aarHtml(d) {
   h += '<section class="card"><h3>Team discussion</h3><p class="note">What went well, what didn\'t, and why. Not scored.</p>';
   sides.forEach(function (s) {
     var p = d.plans[s];
-    h += '<div class="aardisc"><p class="ph">' + flagPic(s) + NAME[s] + "</p>" + AAR_AREAS.map(function (a) {
+    h += '<div class="aardisc"><p class="ph">' + flagTag(s) + "</p>" + AAR_AREAS.map(function (a) {
       var ok = d.edit && d.edit[s];
       return '<div class="aarrow"><b>' + a[1] + "</b>" + ["good", "bad"].map(function (k) {
         var path = "aar." + a[0] + "." + k, v = p.aar[a[0]][k];
@@ -1794,7 +1794,10 @@ function screen(o) {
   }
   if (o.aarEl) {
     listen(o.aarEl);
-    o.aarEl.addEventListener("click", function (e) { var t = e.target.closest("[data-act]"); if (t && t.dataset.act === "p-print") { document.body.classList.add("print-aar"); window.print(); setTimeout(function () { document.body.classList.remove("print-aar"); }, 500); } });
+    o.aarEl.addEventListener("click", function (e) { var t = e.target.closest("[data-act]"); if (!t || t.dataset.act !== "p-print") return;
+      /* the class stays until the print window closes: some browsers return from print() while the preview is still being drawn */
+      var off = function () { document.body.classList.remove("print-aar"); window.removeEventListener("afterprint", off); };
+      document.body.classList.add("print-aar"); window.addEventListener("afterprint", off); window.print(); });
   }
   function popts(side) { return {side: side, seats: o.seats(side), phase: o.phase(), view: o.view ? o.view(side) : null, orders: o.orders ? o.orders(side) : null, cov: st.cov}; }
   return {st: st, panel: function () { var side = o.side(); return playCard(o.plan(side), popts(side)); },

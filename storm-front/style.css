@@ -320,10 +320,25 @@ button,input,select{font:inherit;color:inherit}
 @media (max-width:900px){.aargrid,.aarmaps,.aarmaps.three{grid-template-columns:1fr}.aarrow{grid-template-columns:1fr}}
 @media print{
   body.print-aar > *:not(main), body.print-aar main > *:not(#aar){display:none !important}
-  body.print-aar{background:#fff;color:#111}
-  body.print-aar .aar .card{break-inside:avoid;border-color:#bbb;background:#fff}
+  /* the debrief on paper (full game review, 2 Jan 2027): dark text on white, the same columns as on screen, nothing cut off.
+     The maps keep their own dark colors. */
+  @page aar{size:letter;margin:.45in}
+  html:has(body.print-aar){background:#fff}
+  body.print-aar{page:aar;background:#fff;color:#111;--d250-page:#fff;--d250-surface:#fff;--d250-surface-2:#f4f6f9;--d250-ink:#111;--d250-soft:#4a5160;--d250-line:#c9ced8;--d250-line-strong:#8d96a6;--d250-pick:#8a6200;--d250-gold:#8a6200;--d250-go:#166534;--usa:#1d4ed8;--china:#c2410c;font-size:12px}
+  body.print-aar .aar *{print-color-adjust:exact;-webkit-print-color-adjust:exact;animation:none!important;transition:none!important}
+  body.print-aar .aar{margin:0}
+  body.print-aar .aar .card{margin-top:10px;padding:10px 12px;border-color:#bbb;background:#fff;box-shadow:none}
+  body.print-aar .aar :is(.card:not(.a9,.aarrep),.a9side,.aarrow,figure,.aarmaps,.log li){break-inside:avoid}
+  body.print-aar .aar :is(h3,.ph,figcaption,.aarrep .row){break-after:avoid} body.print-aar .aarrep{break-before:page}
   body.print-aar .aarhead .row,body.print-aar .aar input[type=range]{display:none}
-  body.print-aar .aarrow p{background:#f3f3f3;color:#111}
+  body.print-aar .aargrid{grid-template-columns:1fr 1.25fr;gap:10px} body.print-aar .aarmaps{grid-template-columns:1fr 1fr;gap:10px} body.print-aar .aarmaps.three{grid-template-columns:repeat(3,1fr)}
+  body.print-aar .aarmaps .mini{--usa:#3b82f6;--china:#f97316}
+  body.print-aar .moecs{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body.print-aar .awme{gap:4px} body.print-aar .awme span{min-width:0;padding:3px 7px;font-size:10.5px;background:var(--d250-surface-2);border:1px solid var(--d250-line)}
+  body.print-aar .aarlog{max-height:none;overflow:visible;columns:2;column-gap:10px} body.print-aar .aar .log li{font-size:10px;padding:2px 6px;margin:0 0 3px;background:#fff;border:1px solid var(--d250-line);border-left-width:4px} body.print-aar .aar .log li.hit .roll{color:#8a6200}
+  body.print-aar .aarrow{grid-template-columns:96px 1fr 1fr;gap:6px} body.print-aar .aarrow p,body.print-aar .aarrow textarea{background:#fff;color:#111;border:1px solid var(--d250-line);font-size:11px;resize:none}
+  body.print-aar .aarrow textarea{field-sizing:content;min-height:3.4em} body.print-aar .aarrow textarea::placeholder{color:#8d96a6}
+  body.print-aar .aarrow p small{display:inline;margin-right:5px}
 }
 .pf textarea,.pf input,.aarrow textarea{font-family:var(--d250-font)}
 
@@ -418,13 +433,16 @@ button,input,select{font:inherit;color:inherit}
   html,body{background:#fff!important;color:#000!important}
   .packet{display:block;margin:0}
   .ppage{background:#fff;color:#000;border:0;border-radius:0;padding:0;break-after:page;page-break-after:always;font-size:9.5pt}
-  .ppage p{margin:4px 0} .gtable{font-size:9pt} .gtable th,.gtable td{padding:2px 6px} .ppage .pmapbox{max-width:6.2in}
+  .ppage p{margin:3px 0} .ppage h4{margin:8px 0 3px} .ppage li{margin:2px 0} .gtable{font-size:9pt} .gtable th,.gtable td{padding:2px 6px} .ppage .pmapbox{max-width:6.2in}
   .ppage *{color:#000}
   .ppage .for{color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .pmapbox,.lg,.ref .rnum{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .pmapbox *{color:inherit}
   .gsheet{gap:5px} .gsc{background:none;border-color:#bbb;padding:4px;font-size:8.5pt;break-inside:avoid} .gsc b{font-size:9.5pt} .gsc img{width:1in} .sguide h4{margin:8px 0 3px} .gsc img,.gimg{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .ref{border-color:#999;break-inside:avoid}
+  /* two columns of references and the three talent branches side by side: 14 printed pages a packet, not 17 */
+  .ppage .refs{display:block;columns:2;column-gap:10px} .ppage .ref{margin:0 0 8px;padding:7px 10px;font-size:8.5pt} .ppage .ref h4{font-size:9.5pt;margin:2px 0} .ppage .ref .rnum{font-size:8pt} .ppage .refs>.note{break-inside:avoid}
+  .ppage .tbranches{display:grid;grid-template-columns:repeat(3,1fr);gap:0 14px}
   .gtable th,.gtable td{border-color:#bbb}
   .ref a,.ppage a{color:#000;text-decoration:underline}
   .ref .rnum{color:#fff!important}
@@ -1110,7 +1128,8 @@ details.acard[open] .ago{transform:rotate(90deg)}
 .callnote{margin:6px 0;padding:6px 9px;border-radius:9px;border:1px solid var(--d250-line);background:var(--d250-surface-2);font-size:12.5px}
 .a9side{margin:12px 0 4px;padding-top:6px;border-top:1px solid var(--d250-line)}
 .a9side .ph{display:flex;align-items:center;gap:6px;font-weight:800}
-.matrix.a9t{max-width:680px} .matrix.a9t.calls{max-width:none;font-size:11.5px} .matrix.a9t.calls :is(td,th){padding-left:4px;padding-right:4px} .matrix.a9t.calls td,.matrix.a9t.calls thead th:not(:first-child){text-align:center} .matrix.a9t td.same{color:var(--d250-go);font-weight:800}
+.melab{margin:6px 0 4px;font-size:12px;font-weight:800;color:var(--d250-soft)}
+.matrix.a9t{max-width:680px} .matrix.a9t td.same{color:var(--d250-go);font-weight:800}
 .moecs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}
 .moec{margin:0;padding:6px 8px;border-radius:10px;border:1px solid var(--d250-line);background:var(--d250-surface-2)} .moec figcaption{font-size:11.5px;font-weight:800;color:var(--d250-soft)} .moec svg{display:block;width:100%}
 .moec .moel{stroke:var(--d250-pick);fill:none;stroke-width:2}
@@ -2494,7 +2513,7 @@ html.ingame main.wrap{padding-bottom:0;margin-bottom:0}
 .awchip .vplab .ico-sup{background:var(--d250-gold);border:0;color:#1b1b1d;border-radius:50%} .awchip .vplab .ico-rp{background:#c4b5fd;border:0;color:#2e1065;border-radius:4px}
 .strows b .ico-sup,.strows b .ico-rp{width:17px;height:17px;font-size:12px}
 .vplab .ico-sup,.vplab .ico-rp,.awchip .vplab .ico-sup,.awchip .vplab .ico-rp{width:15px;height:15px;font-size:11px}
-@media print{.ico-sup,.ico-rp{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media print{:root{color-scheme:light} .ico-sup,.ico-rp{-webkit-print-color-adjust:exact;print-color-adjust:exact}} /* a dark page prints its margins black without this */
 
 /* the staff row on a small laptop: smaller faces leave room for DIRMOBFOR's name (Captain Russell, 23 Dec 2026) */
 @media (min-width:1000px) and (max-width:1365px){

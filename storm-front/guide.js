@@ -175,8 +175,8 @@ function cardHtml(q, side) {
 }
 /* A side's talent tree as a list, a branch at a time, each in the order it is worked */
 function treeList(side) {
-  return E.BRANCHES.filter(function (b) { return b.side === side; }).map(function (b) { return "<h4>" + esc(b.name) + '</h4><ul class="ups">' + Object.keys(E.UPGRADES).filter(function (k) { return E.UPGRADES[k].branch === b.k; }).map(function (k) {
-    var u = E.UPGRADES[k]; return "<li><b>" + esc(u.name) + "</b>" + " " + esc(u.text) + "</li>"; }).join("") + "</ul>"; }).join("");
+  return '<div class="tbranches">' + E.BRANCHES.filter(function (b) { return b.side === side; }).map(function (b) { return "<div><h4>" + esc(b.name) + '</h4><ul class="ups">' + Object.keys(E.UPGRADES).filter(function (k) { return E.UPGRADES[k].branch === b.k; }).map(function (k) {
+    var u = E.UPGRADES[k]; return "<li><b>" + esc(u.name) + ":</b> " + esc(u.text) + "</li>"; }).join("") + "</ul></div>"; }).join("") + "</div>";
 }
 function seatName(id) { var s = E.SEATS.filter(function (q) { return q.id === id; })[0]; return s ? s.name : id; }
 function seatLong(id) { var s = E.SEATS.filter(function (q) { return q.id === id; })[0]; return s ? s.long : ""; }
