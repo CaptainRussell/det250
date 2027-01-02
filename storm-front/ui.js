@@ -1,26 +1,36 @@
-/* Storm Front: the shared map and order panels, used by the one-screen test mode (test/), the White
-   Cell console (host/) and every seat's screen (play/), so all three draw the game the same way.
+/* Storm Front: the map, the left pane, the right tabs, the strip under the map and every window, shared by the one-screen
+   Test Game (test/), the White Cell console (host/), every seat's screen (play/) and practice mode (practice/), so they all
+   draw the game the same way. Notes by topic: NOTES.md.
 
-   SFUI.make(cfg) -> {drawMap(), drawPanel(), sel, pick, hl, clearPick()}
-   cfg.els        {map, panel, sel, cmd, log}: the map, Actions available, the selection box, the command bar's tabs,
-                  and the turn log (shown under the command bar's last tab)
-   cfg.state()    a game state: the whole game (test mode, host) or E.stateFromView(view) on a seat
-   cfg.view()     that side's view (fog), or null for the White Cell's whole truth
-   cfg.side()     "usa" | "china" | null
-   cfg.orders()   the side's orders being edited (the same shape as SFEngine.validate takes)
-   cfg.allOrders() optional, White Cell only: {usa, china} drafts, so the map shows both sides' planned moves
-   cfg.can(u)     may this screen order unit u
-   cfg.team       team order fields this screen may set: mainEffort, approve, sat, posture, repair, and the
-                  buy lists (buy for the A4/A7, buyA2, buyA3, buyMob: SFEngine.BUY_FIELD)
-   cfg.requests() purchase requests from the staff (seat screens), cfg.request(entry) to ask for one,
-   cfg.requestDone(id) once A4/A7 has bought or dismissed one (week 3)
-   cfg.locked()   true when orders can't change (committed, replay, game over)
-   cfg.changed(p) called after an edit with what changed: {units:{id:order|null}} or {team:{field:value}}
-   cfg.panelTop() / cfg.panelEnd() extra panel html; cfg.onPanel(act, el) for its buttons
-   cfg.panelOnly() html that replaces the whole panel (the planning screens), or null; cfg.mapClick(x, y) true when it took the tap
-   (drawing COAs); cfg.overlayExtra(cell) an extra svg over the map (COA arrows) (week 4)
-   cfg.events()   events to mark on the map (destroyed units)
-   cfg.picked     a unit id to start selected */
+   SFUI.make(cfg) -> {drawMap(), drawPanel(), sel, pick, hl, clearPick(), ...}
+   What the page gives it:
+   cfg.els          {map, panel, sel, cmd, log}: the map, the right panel, the left pane, the tabs, and the written log
+   cfg.state()      a game state: the whole game (test page, host) or E.stateFromView(view) on a seat. Nothing in here
+                    reads it straight: st() and view() below lay the morning over what hasn't played yet
+   cfg.view()       that side's view (fog), or null for the White Cell's whole truth
+   cfg.side()       "usa" | "china" | null
+   cfg.orders()     the side's orders being edited (the same shape as SFEngine.validate takes)
+   cfg.allOrders()  White Cell only: {usa, china} drafts, so the map shows both sides' planned moves
+   cfg.can(u)       may this screen order unit u
+   cfg.team         the team order fields this screen may set (SFEngine.SEATS lists each seat's)
+   cfg.seats()      the seats this screen plays, for the wording and for whose notes it shows; cfg.seatNote(id) a word after a
+                    seat's name; cfg.seatFace(side, id, px) who holds a seat; cfg.guideSeats() which Guide tabs are yours
+   cfg.autoApprove(by)  practice mode: stand in for an approver nobody plays
+   cfg.changed(p)   called after an edit with what changed: {units:{id:order|null}} or {team:{field:value}}
+   cfg.satShot(sd, at)  take the satellite photo (the host does it in a match)
+   cfg.locked()     true when orders can't change (a day playing, the game over); cfg.look() true while a staff may only look
+                    (before day 1), and cfg.lookNo() when it tries to order
+   cfg.events()     the last day's events
+   cfg.panelTop(), cfg.panelEnd()  extra html in the right panel; cfg.onPanel(act, el) its buttons
+   cfg.panelOnly()  html that replaces the whole panel, or null
+   cfg.mapNotes()   key notes for the strip under the map; cfg.focusNote() a line under the main efforts
+   cfg.logName()    the written log's tab name
+   cfg.mapClick(x, y)  true when the page took the click; cfg.overlayExtra(cell) an extra svg over the map (the COA's arrows)
+   cfg.coaCard(), cfg.coaOn(), cfg.coaOff()  the COA on the live map (plan.js); cfg.tree() the talent tree while planning
+   cfg.pin(x, y), cfg.pinSeat(), cfg.pinName()  drop a pin, and whose it is
+   cfg.after()      called after every redraw
+   cfg.picked       a unit id to start selected
+   cfg.request(entry), cfg.requests(), cfg.requestDone(id)  the older way to ask the A4/A7 for a purchase; no screen offers it now */
 (function (root) {
 "use strict";
 var E = root.SFEngine, U = E.UNITS, SC = E.SCENARIO, NAME = E.SIDE_NAME;
@@ -3591,12 +3601,12 @@ function make(cfg) {
   /* On the desktop game screen the window covers only the map, and the picked item is explained in the selection box at
      the left like everything else (Captain Russell, 22 Dec 2026). In the planning room, on the White Cell console and on
      a phone it is still a pop-up with its own detail pane, since the selection box isn't on screen there.
-     Force Development (Captain Russell, 19 Dec 2026; first called the Tech tree): every building, unit and research item in one pop-up over the map, and
-     the one window where they are bought. Three columns (Buildings, Units, Research) with one row per starting
-     building, so each row reads left to right as the progression: the building, then the units and research it
-     unlocks. A tap picks a tile, outlines what it needs and what it unlocks (dashed gold), and the detail box explains it with its
-     Add to the buy list, Research it or Request button. Opened by its action card or the F key (T too).
-     The Build and Research tabs were removed: this is the one place to buy. */
+     Force Development (Captain Russell, 19 Dec 2026; first called the Tech tree): every building and unit in one window over
+     the map, one row per seat's building: the buildings at the left, the units each one makes at the right. Units are
+     asked for here or on their building's own card; engineers put up the buildings (27 Dec 2026), so a building's tile only
+     shows its card. A tap picks a tile, outlines what it needs and what it unlocks (dashed gold), and the detail box
+     explains it. Opened by its action card or the F key (T too). The same window shows Modernization (tt.tab "tree") and
+     the engineers' Build window (tt.tab "site"). */
   var tt = {open: false, side: null, pick: null, el: null, btn: null};
   var TT_ROOTS = ["main", "amh", "isr", "sqops", "adsite"];   /* the Main Base, then DIRMOBFOR, A2, A3, A4/A7 (27 Dec 2026) */
   /* the column heads: name, approver, picture (the old munitions resupply and surge sortie photos, 19 Dec 2026) */
